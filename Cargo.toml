@@ -1,6 +1,6 @@
 [package]
 name = "joaju-lirica"
-version = "1.0.1-dev.6+20261116.109a50c"
+version = "1.0.1-dev.7+20261116.d8cc31b"
 edition = "2021"
 description = "Deterministic poetic scansion and rhythm analysis engine in Rust for Portuguese verse"
 license = "Apache-2.0"
