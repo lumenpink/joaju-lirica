@@ -14,8 +14,8 @@ O projeto rejeita métricas de aproximação probabilística ou estatística par
 
 ## 📋 Conformidade GOST
 
-Este projeto adota a norma **[GOST](https://codeberg.org/lumenpink/gost)** (Gosplan Standard for Technical Software).
-- **Versão GOST:** `1.5.0`
+Este projeto adota a norma **[GOST](https://gambi.2lp.in/lumen/gost)** com o perfil transfeminista **[Lilya](https://lilya.2lp.in) 2.2.0** (software livre, autônomo e transfeminista, mantido por [lumen.pink](https://lumen.pink)).
+- **Versão GOST:** `3.0`
 - **Linguagens declaradas:** `rust,shell`
 - **Licença:** `Apache-2.0`
 

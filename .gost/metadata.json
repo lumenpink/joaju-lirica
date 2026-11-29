@@ -1,0 +1,14 @@
+{
+  "abstract": "Motor determinístico de escansão poética e análise rítmica em Rust, governado pela norma técnica GOST.",
+  "schema_version": 1,
+  "site_type": "library",
+  "slug": "joaju-lirica",
+  "summary": "Motor determinístico de escansão poética para língua portuguesa",
+  "tagline": "Escansão poética determinística em Rust",
+  "tags": [
+    "gost",
+    "rust",
+    "joaju"
+  ],
+  "title": "joaju-lirica"
+}
