@@ -417,3 +417,21 @@ fn test_sinalefa_terciaria_clitico_atono_intermediario() {
         "Vogais de timbres heterogêneos não devem fazer fusão terciária"
     );
 }
+
+#[test]
+fn test_decassilabo_martelo_precedencia() {
+    use joaju_lirica::{classificar_ritmo, escandir_verso_com_opcoes};
+
+    assert_eq!(
+        classificar_ritmo(10, &[3, 6, 10]).as_deref(),
+        Some("Decassílabo Martelo")
+    );
+    assert_eq!(
+        classificar_ritmo(10, &[2, 6, 10]).as_deref(),
+        Some("Decassílabo Heroico")
+    );
+
+    let esc = escandir_verso_com_opcoes("Só terei a paz ainda que vencida", true, false, true);
+    assert_eq!(esc.total_metricas, 10);
+    assert_eq!(esc.classificacao.as_deref(), Some("Decassílabo Martelo"));
+}
