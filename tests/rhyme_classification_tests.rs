@@ -261,16 +261,17 @@ fn test_graus_epistemicos_e_rima_rara() {
         ),
     }
 
-    // 2. Verbo categórico x termo com homografia verbal secundária -> ProvavelRica
+    // 2. Verbo categórico x substantivo resolvido pelo lookback ampliado
+    //    (R-DET-MOD: "da incerta hora") -> Rica confirmada. Antes da
+    //    absorção do resolver (#28) o lookback T-1/T-2 não alcançava o
+    //    determinante e o veredito ficava em ProvavelRica.
     let t_chora = extrair_token_rimante("Na solidão ela chora", 0);
     let t_hora = extrair_token_rimante("Esperando o fim da incerta hora", 1);
+    assert_eq!(t_hora.regra_resolucao.as_deref(), Some("R-DET-MOD"));
     let (qual_hom, _) = avaliar_par_rima(&t_chora, &t_hora);
     match qual_hom {
-        QualidadeRima::ProvavelRica { .. } => {}
-        other => panic!(
-            "Esperava ProvavelRica para chora x hora, obteve: {:?}",
-            other
-        ),
+        QualidadeRima::Rica => {}
+        other => panic!("Esperava Rica para chora x hora, obteve: {:?}", other),
     }
 
     // 3. Rima Rara por escassez fonológica de terminação

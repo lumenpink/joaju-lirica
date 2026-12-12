@@ -50,6 +50,16 @@ The API defaults match the configuration validated by the corpus:
 `escandir_verso`, `PoemaConfig::default()` and therefore the CLI. Pass
 explicit options (`escandir_verso_com_opcoes`, `%%` directives) to opt out.
 
+## JSON contract
+
+Interfaces send text + config and render the JSON answer; all poetic
+intelligence lives in the engine. `analisar(texto, &AnaliseConfig)`,
+`analisar_entrada(&AnaliseInput)` and `analisar_json(json)` return a
+versioned answer (`schema_version`, `engine_version`, echoed config,
+verses with syllable spans, stable meter/form codes, caesuras, graded
+rhyme pairs, warnings). The CLI exposes it as `joaju-lirica --json`.
+See [docs/json-contract.md](docs/json-contract.md).
+
 ## Features
 
 - Phonological treatment of clitics: indivisible atonic contractions (`ao`,
@@ -65,7 +75,9 @@ explicit options (`escandir_verso_com_opcoes`, `%%` directives) to opt out.
 - Canonical post-tonic syneresis: vowel clusters after a graphic accent
   (`etéreo`, `mágoa`, `glória`, `níveo`) treated as rising diphthongs.
 - Poetic form diagnosis: Petrarchan and Shakespearean sonnets, Camonian
-  octaves, décima espinela, haiku and redondilhas.
+  octaves, décima espinela, haiku, redondilhas and Brazilian popular
+  forms (galope à beira-mar, pajada gaúcha, folheto de cordel), with
+  confidence derived from verified criteria only.
 - Rich and poor rhyme classification with epistemic grades and audit
   trails, plus strict rhyme schemes (ABBA, CDCD, and so on).
 

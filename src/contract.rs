@@ -1,0 +1,618 @@
+//! Versioned JSON contract between the engine and its interfaces
+//! (issue #28). Architecture decision (Lumen, 2026-12-12): interfaces
+//! such as lirica send text + config and render the JSON answer; all
+//! poetic intelligence lives here.
+//!
+//! Entry points:
+//! - [`analisar`] / [`analisar_entrada`]: typed Rust API.
+//! - [`analisar_json`]: JSON string in, JSON string out (success
+//!   envelope is the analysis itself; failures are
+//!   `{"erro": {"codigo": ..., "mensagem": ...}}`).
+//!
+//! The schema is documented in `docs/json-contract.md`. Field order is
+//! deterministic (serde struct order), classifications are stable
+//! codes, and every answer carries `schema_version`, `engine_version`
+//! and the effective config for provenance.
+
+use serde::{Deserialize, Serialize};
+
+use crate::block::Poema;
+use crate::caesura::detectar_cesuras;
+use crate::classifier::{classificar_ritmo_com_fronteiras, codigo_metro, icone_metro};
+use crate::morphology::{
+    avaliar_par_conservador, classificar_rimas_poema, refinar_token_terminal, QualidadeRima,
+};
+use crate::poetic_form::{avaliar_forma_poetica_expandida, codigo_forma};
+use crate::rhyme::avaliar_qualidade_rimas;
+
+/// Current JSON contract schema version. Adding a field is a minor
+/// bump; removing a field or changing its semantics is a major bump.
+pub const SCHEMA_VERSION: &str = "1.0";
+
+/// Analysis options (replaces positional booleans). All fields default
+/// to the canonical corpus configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AnaliseConfig {
+    /// Elide across punctuation instead of treating it as a caesura
+    /// that blocks sinalefa (default: true).
+    pub elidir_pontuacao: bool,
+    /// Treat rising diphthongs as hiatuses (default: false).
+    pub dierese_crescente: bool,
+    /// Stop counting at the final tonic, Castilho rule (default: true).
+    pub contagem_castilho: bool,
+    /// Analyze end rhymes and rhyme quality (default: true).
+    pub analisar_rima: bool,
+    /// Optional target meter code the caller expects (echoed back;
+    /// alternative scansions against it are issue #30).
+    pub metro_alvo: Option<String>,
+}
+
+impl Default for AnaliseConfig {
+    fn default() -> Self {
+        Self {
+            elidir_pontuacao: true,
+            dierese_crescente: false,
+            contagem_castilho: true,
+            analisar_rima: true,
+            metro_alvo: None,
+        }
+    }
+}
+
+/// Manual per-verse override. Inline markers in the text itself (`/`
+/// forces hiatus, `_` forces sinalefa) keep working; this structured
+/// form replaces the tonic scheme of one verse after scansion and
+/// reclassifies its meter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OverrideVerso {
+    /// 1-based verse index.
+    pub verso: usize,
+    /// Replacement tonic positions (1-based metric positions).
+    pub tonicas: Vec<usize>,
+}
+
+/// Contract input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnaliseInput {
+    /// Poem text; blank lines separate stanzas, `%%` directive lines
+    /// are ignored.
+    pub texto: String,
+    /// Optional title, echoed for provenance.
+    #[serde(default)]
+    pub titulo: Option<String>,
+    /// Optional author, echoed for provenance.
+    #[serde(default)]
+    pub autor: Option<String>,
+    /// Analysis options.
+    #[serde(default)]
+    pub config: AnaliseConfig,
+    /// Manual per-verse overrides.
+    #[serde(default)]
+    pub overrides: Vec<OverrideVerso>,
+}
+
+/// Structured analysis error. `codigo` is stable across versions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AnaliseError {
+    /// Input contained no verse lines.
+    TextoVazio,
+    /// An override referenced a verse that does not exist.
+    OverrideForaDoIntervalo {
+        /// Requested 1-based verse index.
+        verso: usize,
+        /// Number of verses in the poem.
+        total_versos: usize,
+    },
+    /// The JSON input could not be parsed as [`AnaliseInput`].
+    EntradaInvalida(String),
+}
+
+impl AnaliseError {
+    /// Stable machine-readable error code.
+    pub fn codigo(&self) -> &'static str {
+        match self {
+            AnaliseError::TextoVazio => "texto_vazio",
+            AnaliseError::OverrideForaDoIntervalo { .. } => "override_fora_do_intervalo",
+            AnaliseError::EntradaInvalida(_) => "entrada_invalida",
+        }
+    }
+}
+
+impl std::fmt::Display for AnaliseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AnaliseError::TextoVazio => write!(f, "input contains no verse lines"),
+            AnaliseError::OverrideForaDoIntervalo {
+                verso,
+                total_versos,
+            } => write!(
+                f,
+                "override references verse {verso}, poem has {total_versos} verses"
+            ),
+            AnaliseError::EntradaInvalida(msg) => write!(f, "invalid JSON input: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for AnaliseError {}
+
+/// Byte span in the original verse line (UTF-8 byte offsets, end
+/// exclusive). Slicing the original line with `inicio..fim` yields the
+/// syllable's source text, including any fused words it spans.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Span {
+    /// Start byte offset.
+    pub inicio: usize,
+    /// End byte offset (exclusive).
+    pub fim: usize,
+}
+
+/// One poetic syllable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SilabaAnalise {
+    /// Display text (`que_ar` style joins use the engine notation).
+    pub texto: String,
+    /// Span in the original verse line.
+    pub span: Span,
+    /// Whether the syllable carries tonic stress.
+    pub tonica: bool,
+    /// 1-based metric position, or null for post-tonic syllables.
+    pub numero_metrico: Option<usize>,
+    /// Whether the syllable results from cross-word elision (sinalefa).
+    pub fusao: bool,
+}
+
+/// Meter classification with stable code and Portuguese label.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MetroAnalise {
+    /// Stable code, e.g. `decassilabo_martelo`.
+    pub codigo: String,
+    /// Portuguese display label, e.g. `Decassílabo Martelo`.
+    pub rotulo: String,
+    /// Distinctive Unicode icon for the classification.
+    pub icone: String,
+}
+
+/// Rhyme assignment of one verse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RimaVerso {
+    /// Scheme letter (`A`, `B`, ...).
+    pub letra: String,
+    /// Rhyme termination as extracted from the verse ending.
+    pub terminacao: String,
+}
+
+/// One analyzed verse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VersoAnalise {
+    /// 1-based verse index in the poem.
+    pub indice: usize,
+    /// 0-based stanza index.
+    pub estrofe: usize,
+    /// Original verse line, untouched.
+    pub original: String,
+    /// Poetic syllables with spans into `original`.
+    pub silabas: Vec<SilabaAnalise>,
+    /// Metric syllable count (Castilho rule when enabled).
+    pub total_metricas: usize,
+    /// Phonetic syllable count (all syllables, post-tonics included).
+    pub total_foneticas: usize,
+    /// Tonic metric positions, 1-based.
+    pub tonicas: Vec<usize>,
+    /// Meter classification, or null when the verse has no syllables.
+    pub metro: Option<MetroAnalise>,
+    /// Canonical caesura positions (metric position after which the
+    /// pause falls); empty for short verses.
+    pub cesuras: Vec<usize>,
+    /// Rhyme assignment, when rhyme analysis is enabled.
+    pub rima: Option<RimaVerso>,
+    /// Whether a manual override was applied to this verse.
+    pub override_aplicado: bool,
+}
+
+/// One stanza.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EstrofeAnalise {
+    /// 0-based stanza index.
+    pub indice: usize,
+    /// 1-based indices of the verses in this stanza.
+    pub versos: Vec<usize>,
+}
+
+/// Poetic-form diagnosis.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FormaAnalise {
+    /// Stable code, e.g. `soneto_italiano`, `galope_beira_mar`.
+    pub codigo: String,
+    /// Portuguese form name.
+    pub nome: String,
+    /// Adherence score 0..=100, derived from verified criteria only.
+    pub confianca_percentual: u8,
+    /// Portuguese description of the form.
+    pub descricao: String,
+    /// Canonical pattern expected.
+    pub padrao_esperado: String,
+    /// Detected stanza/verse layout.
+    pub estrutura_detectada: String,
+    /// Observations; only claims that were actually verified.
+    pub observacoes: Vec<String>,
+}
+
+/// Epistemically graded rhyme quality of one pair.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct QualidadeAnalise {
+    /// Stable code: `pobre`, `rica`, `preciosa`, `rara`,
+    /// `provavel_pobre`, `provavel_rica` or `indeterminada`.
+    pub codigo: String,
+    /// Epistemic grade: `confirmada`, `provavel` or `indeterminada`.
+    pub grau: String,
+    /// Justification for probable/indeterminate verdicts.
+    pub detalhe: Option<String>,
+}
+
+/// One evaluated rhyme pair.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ParRimaAnalise {
+    /// 0-based stanza index.
+    pub estrofe: usize,
+    /// 1-based verse indices of the pair.
+    pub versos: (usize, usize),
+    /// Rhyming terminal tokens.
+    pub tokens: (String, String),
+    /// Graded qualitative classification.
+    pub qualidade: QualidadeAnalise,
+    /// Audit trace of the underlying morphology evaluation.
+    pub auditoria: String,
+    /// Whether the pair is an archaic literary cliché.
+    pub eh_cliche: bool,
+    /// Cliché explanation, when applicable.
+    pub motivo_cliche: Option<String>,
+    /// Inferred morphological classes for each token (Portuguese names).
+    pub classes_morfologicas: (Vec<String>, Vec<String>),
+    /// Plain-prose explanation (Portuguese, end-user facing).
+    pub explicacao_prosa: String,
+}
+
+/// Aggregate rhyme evaluation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AvaliacaoRimaAnalise {
+    /// Rhyme scheme letters.
+    pub esquema: String,
+    /// Disposition type (e.g. crossed, embraced).
+    pub tipo_disposicao: String,
+    /// Acoustic purity label.
+    pub pureza_acustica: String,
+    /// Percentage of verses that rhyme.
+    pub percentual_rimado: u8,
+}
+
+/// Rhyme section of the answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RimasAnalise {
+    /// Aggregate evaluation, when rhyme analysis is enabled.
+    pub avaliacao: Option<AvaliacaoRimaAnalise>,
+    /// Evaluated pairs, refined by the conservative morphology resolver.
+    pub pares: Vec<ParRimaAnalise>,
+}
+
+/// Non-fatal warning (input the engine could not fully honor).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AvisoAnalise {
+    /// Stable warning code, e.g. `numero_ignorado`.
+    pub codigo: String,
+    /// Human-readable explanation (Portuguese).
+    pub mensagem: String,
+    /// 1-based verse index, when verse-specific.
+    pub verso: Option<usize>,
+}
+
+/// Complete contract answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Analise {
+    /// Schema version of this answer (`SCHEMA_VERSION`).
+    pub schema_version: String,
+    /// Engine version that produced the answer.
+    pub engine_version: String,
+    /// Title echoed from the input.
+    pub titulo: Option<String>,
+    /// Author echoed from the input.
+    pub autor: Option<String>,
+    /// Effective configuration used.
+    pub config: AnaliseConfig,
+    /// Analyzed verses in order.
+    pub versos: Vec<VersoAnalise>,
+    /// Stanza layout.
+    pub estrofes: Vec<EstrofeAnalise>,
+    /// Overall rhyme scheme letters, when rhyme analysis is enabled.
+    pub esquema_rima: Option<String>,
+    /// Poetic-form diagnosis, when a form is recognized.
+    pub forma: Option<FormaAnalise>,
+    /// Rhyme pairs and aggregate evaluation.
+    pub rimas: RimasAnalise,
+    /// Non-fatal warnings.
+    pub avisos: Vec<AvisoAnalise>,
+}
+
+fn qualidade_analise(q: &QualidadeRima, detalhe: Option<String>) -> QualidadeAnalise {
+    let (codigo, grau) = match q {
+        QualidadeRima::Pobre => ("pobre", "confirmada"),
+        QualidadeRima::Rica => ("rica", "confirmada"),
+        QualidadeRima::Preciosa => ("preciosa", "confirmada"),
+        QualidadeRima::Rara => ("rara", "confirmada"),
+        QualidadeRima::ProvavelPobre { .. } => ("provavel_pobre", "provavel"),
+        QualidadeRima::ProvavelRica { .. } => ("provavel_rica", "provavel"),
+        QualidadeRima::Indeterminada { .. } => ("indeterminada", "indeterminada"),
+    };
+    QualidadeAnalise {
+        codigo: codigo.to_string(),
+        grau: grau.to_string(),
+        detalhe,
+    }
+}
+
+/// Analyzes a poem text with the given options.
+pub fn analisar(texto: &str, config: &AnaliseConfig) -> Result<Analise, AnaliseError> {
+    analisar_entrada(&AnaliseInput {
+        texto: texto.to_string(),
+        titulo: None,
+        autor: None,
+        config: config.clone(),
+        overrides: Vec::new(),
+    })
+}
+
+/// Analyzes a full contract input.
+pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
+    let cfg = &input.config;
+    let mut poema: Poema = crate::escandir_poema(
+        &input.texto,
+        cfg.elidir_pontuacao,
+        cfg.dierese_crescente,
+        cfg.contagem_castilho,
+        cfg.analisar_rima,
+    );
+    if poema.versos.is_empty() {
+        return Err(AnaliseError::TextoVazio);
+    }
+    for ov in &input.overrides {
+        if ov.verso == 0 || ov.verso > poema.versos.len() {
+            return Err(AnaliseError::OverrideForaDoIntervalo {
+                verso: ov.verso,
+                total_versos: poema.versos.len(),
+            });
+        }
+    }
+
+    let mut avisos = Vec::new();
+    for (i, linha) in poema.linhas_originais.iter().enumerate() {
+        if linha.chars().any(|c| c.is_ascii_digit()) {
+            avisos.push(AvisoAnalise {
+                codigo: "numero_ignorado".to_string(),
+                mensagem: "Numerais não são escandidos e foram ignorados neste verso.".to_string(),
+                verso: Some(i + 1),
+            });
+        }
+    }
+
+    // Apply manual tonic overrides before classification/caesura.
+    let mut override_aplicado = vec![false; poema.versos.len()];
+    for ov in &input.overrides {
+        let esc = &mut poema.versos[ov.verso - 1];
+        esc.esquema_tonico = ov.tonicas.clone();
+        for sil in esc.silabas.iter_mut() {
+            sil.tonica = sil.numero_metrico.is_some_and(|n| ov.tonicas.contains(&n));
+        }
+        let fronteiras: Vec<usize> = esc
+            .silabas
+            .iter()
+            .filter_map(|s| s.numero_metrico)
+            .collect();
+        esc.classificacao =
+            classificar_ritmo_com_fronteiras(esc.total_metricas, &esc.esquema_tonico, &fronteiras);
+        override_aplicado[ov.verso - 1] = true;
+    }
+
+    // Stanza index per verse.
+    let mut estrofe_do_verso = vec![0usize; poema.versos.len()];
+    let mut estrofes = Vec::new();
+    let mut offset = 0usize;
+    for (i, estrofe) in poema.estrofes.iter().enumerate() {
+        let indices: Vec<usize> = (offset + 1..=offset + estrofe.versos.len()).collect();
+        for idx in &indices {
+            estrofe_do_verso[idx - 1] = i;
+        }
+        offset += estrofe.versos.len();
+        estrofes.push(EstrofeAnalise {
+            indice: i,
+            versos: indices,
+        });
+    }
+
+    let versos: Vec<VersoAnalise> = poema
+        .versos
+        .iter()
+        .enumerate()
+        .map(|(i, esc)| {
+            let original = poema.linhas_originais[i].clone();
+            let metro = esc.classificacao.as_ref().map(|rotulo| MetroAnalise {
+                codigo: codigo_metro(rotulo).to_string(),
+                rotulo: rotulo.clone(),
+                icone: icone_metro(rotulo).to_string(),
+            });
+            let cesuras = detectar_cesuras(
+                &original,
+                &esc.silabas,
+                esc.total_metricas,
+                &esc.esquema_tonico,
+                metro.as_ref().map(|m| m.codigo.as_str()),
+            );
+            VersoAnalise {
+                indice: i + 1,
+                estrofe: estrofe_do_verso[i],
+                original,
+                silabas: esc
+                    .silabas
+                    .iter()
+                    .map(|s| SilabaAnalise {
+                        texto: s.texto.clone(),
+                        span: Span {
+                            inicio: s.span.start,
+                            fim: s.span.end,
+                        },
+                        tonica: s.tonica,
+                        numero_metrico: s.numero_metrico,
+                        fusao: s.fusao,
+                    })
+                    .collect(),
+                total_metricas: esc.total_metricas,
+                total_foneticas: esc.silabas.len(),
+                tonicas: esc.esquema_tonico.clone(),
+                metro,
+                cesuras,
+                rima: match (&esc.rima, &esc.rima_terminacao) {
+                    (Some(letra), Some(terminacao)) => Some(RimaVerso {
+                        letra: letra.clone(),
+                        terminacao: terminacao.clone(),
+                    }),
+                    _ => None,
+                },
+                override_aplicado: override_aplicado[i],
+            }
+        })
+        .collect();
+
+    let forma = avaliar_forma_poetica_expandida(&poema).map(|d| FormaAnalise {
+        codigo: codigo_forma(&d.nome).to_string(),
+        nome: d.nome,
+        confianca_percentual: d.confianca_percentual,
+        descricao: d.descricao,
+        padrao_esperado: d.padrao_esperado,
+        estrutura_detectada: d.estrutura_detectada,
+        observacoes: d.observacoes,
+    });
+
+    let rimas = if cfg.analisar_rima {
+        let avaliacao = poema.esquema_rima.as_ref().map(|_| {
+            let info = avaliar_qualidade_rimas(&poema);
+            AvaliacaoRimaAnalise {
+                esquema: info.esquema,
+                tipo_disposicao: info.tipo_disposicao,
+                pureza_acustica: info.pureza_acustica,
+                percentual_rimado: info.percentual_rimado,
+            }
+        });
+        let texto_limpo: String = input
+            .texto
+            .lines()
+            .filter(|l| !l.trim().starts_with("%%"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let relatorio = classificar_rimas_poema(&texto_limpo);
+        let mut pares = Vec::new();
+        for (i, estrofe) in relatorio.estrofes.into_iter().enumerate() {
+            for par in estrofe.pares_avaliados {
+                let linha = |v: usize| {
+                    poema
+                        .linhas_originais
+                        .get(v.saturating_sub(1))
+                        .map(String::as_str)
+                        .unwrap_or("")
+                };
+                let mut tok1 = refinar_token_terminal(linha(par.versos.0));
+                if tok1.texto.is_empty() {
+                    tok1.texto = par.tokens.0.clone();
+                    tok1.base = par.tokens.0.clone();
+                }
+                let mut tok2 = refinar_token_terminal(linha(par.versos.1));
+                if tok2.texto.is_empty() {
+                    tok2.texto = par.tokens.1.clone();
+                    tok2.base = par.tokens.1.clone();
+                }
+                let detalhe_original = match &par.classificacao {
+                    QualidadeRima::ProvavelPobre { justificativa }
+                    | QualidadeRima::ProvavelRica { justificativa } => Some(justificativa.clone()),
+                    QualidadeRima::Indeterminada { motivo } => Some(format!("{motivo:?}")),
+                    _ => None,
+                };
+                let res = avaliar_par_conservador(
+                    &tok1,
+                    &tok2,
+                    &par.classificacao,
+                    detalhe_original.as_deref(),
+                );
+                pares.push(ParRimaAnalise {
+                    estrofe: i,
+                    versos: par.versos,
+                    tokens: par.tokens,
+                    qualidade: qualidade_analise(&res.qualidade, res.detalhe),
+                    auditoria: format!("{:?}", par.auditoria),
+                    eh_cliche: par.eh_cliche,
+                    motivo_cliche: par.motivo_cliche,
+                    classes_morfologicas: res.classes,
+                    explicacao_prosa: res.prosa,
+                });
+            }
+        }
+        RimasAnalise { avaliacao, pares }
+    } else {
+        RimasAnalise {
+            avaliacao: None,
+            pares: Vec::new(),
+        }
+    };
+
+    Ok(Analise {
+        schema_version: SCHEMA_VERSION.to_string(),
+        engine_version: crate::VERSION.to_string(),
+        titulo: input.titulo.clone(),
+        autor: input.autor.clone(),
+        config: cfg.clone(),
+        versos,
+        estrofes,
+        esquema_rima: poema.esquema_rima.clone(),
+        forma,
+        rimas,
+        avisos,
+    })
+}
+
+/// JSON-in/JSON-out contract endpoint. Accepts either a full
+/// [`AnaliseInput`] object or a bare poem text string. Always returns
+/// valid JSON: the analysis on success, or
+/// `{"erro": {"codigo": ..., "mensagem": ...}}` on failure.
+pub fn analisar_json(entrada: &str) -> String {
+    let resultado = if entrada.trim_start().starts_with('{') {
+        serde_json::from_str::<AnaliseInput>(entrada)
+            .map_err(|e| AnaliseError::EntradaInvalida(e.to_string()))
+            .and_then(|input| analisar_entrada(&input))
+    } else {
+        analisar(entrada, &AnaliseConfig::default())
+    };
+    match resultado {
+        Ok(analise) => serde_json::to_string_pretty(&analise)
+            .unwrap_or_else(|e| erro_json("serializacao", &e.to_string())),
+        Err(e) => erro_json(e.codigo(), &e.to_string()),
+    }
+}
+
+fn erro_json(codigo: &str, mensagem: &str) -> String {
+    serde_json::json!({
+        "erro": { "codigo": codigo, "mensagem": mensagem }
+    })
+    .to_string()
+}
