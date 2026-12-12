@@ -95,6 +95,12 @@ pub fn is_unstressed_monosyllable(word: &str) -> bool {
         "o" | "a"
             | "os"
             | "as"
+            | "à"
+            | "às"
+            | "dum"
+            | "duns"
+            | "num"
+            | "nuns"
             | "ao"
             | "aos"
             | "um"
@@ -132,6 +138,29 @@ pub fn is_unstressed_monosyllable(word: &str) -> bool {
             | "e"
             | "mas"
             | "ou"
+            | "como"
+    )
+}
+
+/// Checks if a lowercase word is an unstressed polysyllabic function word
+/// (preposition or conjunction) that carries no metric prominence.
+pub fn is_unstressed_function_word(word: &str) -> bool {
+    matches!(
+        word.to_lowercase().as_str(),
+        "para"
+            | "pelo"
+            | "pela"
+            | "pelos"
+            | "pelas"
+            | "sobre"
+            | "entre"
+            | "desde"
+            | "contra"
+            | "perante"
+            | "mediante"
+            | "durante"
+            | "conforme"
+            | "ante"
             | "como"
     )
 }
