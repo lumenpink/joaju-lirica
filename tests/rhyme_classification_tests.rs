@@ -41,6 +41,17 @@ fn test_descolar_enclise_e_mesoclise() {
     assert!(!tem3);
     assert_eq!(base3, "estrela");
     assert_eq!(clitico3, None);
+
+    // Mesoclisis: the middle pronoun is detached and stem + ending rejoin.
+    let (base4, clitico4, tem4) = descolar_enclise("dir-lhe-ei");
+    assert!(tem4);
+    assert_eq!(base4, "dizer");
+    assert_eq!(clitico4.as_deref(), Some("lhe"));
+
+    let (base5, clitico5, tem5) = descolar_enclise("falar-te-ia");
+    assert!(tem5);
+    assert_eq!(base5, "falaria");
+    assert_eq!(clitico5.as_deref(), Some("te"));
 }
 
 #[test]

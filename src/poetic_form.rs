@@ -438,15 +438,13 @@ fn avaliar_martelo_agalopado(
         return None;
     }
 
+    // A martelo verse is one the pattern classifier actually labels as
+    // such (3-6-10 without competing tonics), not any decasyllable whose
+    // tonic scheme happens to contain 3, 6 and 10.
     let martelos = poema
         .versos
         .iter()
-        .filter(|v| {
-            v.total_metricas == 10
-                && v.esquema_tonico.contains(&3)
-                && v.esquema_tonico.contains(&6)
-                && v.esquema_tonico.contains(&10)
-        })
+        .filter(|v| v.classificacao.as_deref() == Some("Decassílabo Martelo"))
         .count();
 
     if martelos == 0 && !esquema.starts_with("AABB") {
@@ -471,10 +469,7 @@ fn avaliar_martelo_agalopado(
                 idx + 1,
                 v.total_metricas
             ));
-        } else if !(v.esquema_tonico.contains(&3)
-            && v.esquema_tonico.contains(&6)
-            && v.esquema_tonico.contains(&10))
-        {
+        } else if v.classificacao.as_deref() != Some("Decassílabo Martelo") {
             obs.push(format!(
                 "Verso {} não possui as tônicas martelo nas posições 3, 6 e 10.",
                 idx + 1

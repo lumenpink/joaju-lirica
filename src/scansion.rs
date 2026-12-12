@@ -1,6 +1,6 @@
 //! Verse scansion, tokenization, poetic elision (sinalefa), and Castilho metric truncation.
 
-use crate::classifier::classificar_ritmo;
+use crate::classifier::classificar_ritmo_com_fronteiras;
 use crate::phonotactics::*;
 use crate::syllabary::separar_silabas_com_spans;
 use crate::tonic::descobrir_tonica;
@@ -180,6 +180,10 @@ pub fn escandir_verso_com_opcoes(
 
     // Sinalefa / Elision pass
     let mut silabas_poeticas: Vec<SilabaPoetica> = Vec::new();
+    // Word-boundary flag per poetic syllable, kept aside for meter
+    // classification (the Alexandrine caesura needs it) without widening
+    // the public syllable struct.
+    let mut fins_de_palavra: Vec<bool> = Vec::new();
     let mut idx = 0;
     while idx < silabas_brutas.len() {
         let mut atual = silabas_brutas[idx].clone();
@@ -270,6 +274,7 @@ pub fn escandir_verso_com_opcoes(
         }
 
         let houve_fusao = atual.texto.contains('_');
+        fins_de_palavra.push(atual.fim_de_palavra);
         silabas_poeticas.push(SilabaPoetica {
             texto: atual.texto,
             span: atual.span,
@@ -316,7 +321,16 @@ pub fn escandir_verso_com_opcoes(
         }
     }
 
-    let classificacao = classificar_ritmo(total_metricas, &esquema_tonico);
+    let fronteiras_palavra: Vec<usize> = silabas_poeticas
+        .iter()
+        .zip(fins_de_palavra.iter())
+        .filter_map(|(s, fim)| match (s.numero_metrico, fim) {
+            (Some(numero), true) => Some(numero),
+            _ => None,
+        })
+        .collect();
+    let classificacao =
+        classificar_ritmo_com_fronteiras(total_metricas, &esquema_tonico, &fronteiras_palavra);
 
     EscansaoVerso {
         silabas: silabas_poeticas,

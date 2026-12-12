@@ -111,12 +111,6 @@
     },
     {
       "poem": "alberto_oliveira_vaso_chines",
-      "verse": 12,
-      "expected": 10,
-      "actual": 11
-    },
-    {
-      "poem": "alberto_oliveira_vaso_chines",
       "verse": 13,
       "expected": 10,
       "actual": 11
@@ -162,18 +156,6 @@
       "verse": 14,
       "expected": 10,
       "actual": 11
-    },
-    {
-      "poem": "camilo_pessanha_caminho",
-      "verse": 9,
-      "expected": 10,
-      "actual": 8
-    },
-    {
-      "poem": "camilo_pessanha_caminho",
-      "verse": 11,
-      "expected": 10,
-      "actual": 9
     },
     {
       "poem": "pessoa_autopsicografia",
@@ -318,12 +300,6 @@
       "verse": 13,
       "expected": 12,
       "actual": 13
-    },
-    {
-      "poem": "camoes_descalca_vai_para_a_fonte",
-      "verse": 13,
-      "expected": 7,
-      "actual": 5
     }
   ],
   "form_mismatches": []
