@@ -104,42 +104,6 @@ Fechando a peça com nobre canção.";
 }
 
 #[test]
-fn test_soneto_shakespeariano_profana_100_por_cento() {
-    let texto = "\
-Cobiça a carne, que depois recusa,
-Exige o molde, pronta a condenar;
-Disfarça a culpa no pudor da musa
-Enquanto o vício prende o seu olhar.
-
-Despreza a mão que levantou seu muro,
-No lindo linho limpa o nojo e ri;
-Consome o braço no trabalho duro,
-Negando a quem mantém seu trono ali.
-
-Condena o gozo na oração que tece,
-Reduz a vida a tráfico venal;
-Compra o silêncio na vendida prece,
-E julga o mundo em cego tribunal.
-
-Se o teu altar é palco de pecado,
-Sangue, suor ou sêmen é sagrado?";
-
-    let poema = escandir_poema(texto, false, false, true, true);
-    let diag = avaliar_forma_poetica(&poema).expect("Deve detectar Soneto Inglês (Shakespeariano)");
-    assert_eq!(diag.nome, "Soneto Inglês (Shakespeariano)");
-    assert_eq!(
-        diag.confianca_percentual, 100,
-        "Profana deve atingir 100% de conformidade, obteve {}%",
-        diag.confianca_percentual
-    );
-    assert!(
-        diag.observacoes.is_empty(),
-        "Profana não deve ter observações de desvio, obteve: {:?}",
-        diag.observacoes
-    );
-}
-
-#[test]
 fn test_soneto_spenseriano_100_por_cento() {
     // Soneto Spenseriano: 14 versos decassílabos em 4+4+4+2 com rimas entrelaçadas ABAB BCBC CDCD EE
     let texto = "\

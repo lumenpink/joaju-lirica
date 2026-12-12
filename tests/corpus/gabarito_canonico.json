@@ -2571,131 +2571,6 @@
     ]
   },
   {
-    "id": "profana_shakespeariano",
-    "titulo": "Profana",
-    "autor": "Lumen Pink",
-    "epoca": "Contemporânea",
-    "metro_esperado": 10,
-    "forma_esperada": "Soneto Inglês (Shakespeariano)",
-    "elidir_pontuacao": false,
-    "versos_esperados": [
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10,
-      10
-    ],
-    "texto": "Cobiça a carne, que depois recusa,\nExige o molde, pronta a condenar;\nDisfarça a culpa no pudor da musa\nEnquanto o vício prende o seu olhar.\n\nDespreza a mão que levantou seu muro,\nNo lindo linho limpa o nojo e ri;\nConsome o braço no trabalho duro,\nNegando a quem mantém seu trono ali.\n\nCondena o gozo na oração que tece,\nReduz a vida a tráfico venal;\nCompra o silêncio na vendida prece,\nE julga o mundo em cego tribunal.\n\nSe o teu altar é palco de pecado,\nSangue, suor ou sêmen é sagrado?",
-    "mutacoes": [
-      {
-        "id": "profana_quebra_distico",
-        "tipo": "rima",
-        "descricao": "Dístico final desemparelhado (verso 14 sem rima com verso 13)",
-        "operacoes": [
-          {
-            "op": "substituir",
-            "linha": 14,
-            "texto": "Todo este pranto agora é vão lamento."
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Soneto Inglês (Shakespeariano)",
-          "nota_min": 90,
-          "nota_max": 99,
-          "observacoes_obrigatorias": [
-            "dístico final"
-          ]
-        }
-      },
-      {
-        "id": "profana_verso_hipermetrico",
-        "tipo": "metrica",
-        "descricao": "Verso 2 hendecassílabo (11 sílabas métricas)",
-        "operacoes": [
-          {
-            "op": "substituir",
-            "linha": 2,
-            "texto": "Exige o molde antigo, pronta a condenar;"
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Soneto Inglês (Shakespeariano)",
-          "nota_min": 90,
-          "nota_max": 99,
-          "observacoes_obrigatorias": [
-            "métrica"
-          ]
-        }
-      },
-      {
-        "id": "profana_bloco_continuo",
-        "tipo": "estrutura",
-        "descricao": "Remoção de espaços entre estrofes (bloco de 14 versos contínuos)",
-        "operacoes": [
-          {
-            "op": "remover_espacos_estroficos"
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Soneto Inglês (Shakespeariano)",
-          "nota_min": 85,
-          "nota_max": 95,
-          "observacoes_obrigatorias": [
-            "bloco único"
-          ]
-        }
-      },
-      {
-        "id": "profana_sem_regra_castilho",
-        "tipo": "configuracao",
-        "descricao": "Desativação da regra de Castilho para avaliação em contagem absoluta",
-        "flags": {
-          "contagem_castilho": false
-        },
-        "expectativa": {
-          "forma_esperada": "Soneto Inglês (Shakespeariano)",
-          "nota_min": 70,
-          "nota_max": 100
-        }
-      },
-      {
-        "id": "profana_combinada_metrica_e_rima",
-        "tipo": "combinada",
-        "descricao": "Combinação simultânea de métrica quebrada no verso 2 e rima quebrada no verso 14",
-        "operacoes": [
-          {
-            "op": "substituir",
-            "linha": 2,
-            "texto": "Exige o molde antigo, pronta a condenar;"
-          },
-          {
-            "op": "substituir",
-            "linha": 14,
-            "texto": "Todo este pranto agora é vão lamento."
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Soneto Inglês (Shakespeariano)",
-          "nota_min": 80,
-          "nota_max": 95,
-          "observacoes_obrigatorias": [
-            "dístico final",
-            "métrica"
-          ]
-        }
-      }
-    ]
-  },
-  {
     "id": "spenseriano_nome_areia",
     "titulo": "Soneto das Ondas e do Nome",
     "autor": "Edmund Spenser (adapt. lusófona)",
@@ -3139,6 +3014,409 @@
       10
     ],
     "texto": "Para as estrelas de cristal gelado\nAs ânsias e os desejos vão subindo,\nGalgando azuis e curvas de noivado,\nBuscando as amplidões de um céu infindo.",
+    "mutacoes": []
+  },
+  {
+    "id": "leandro_cavalo_defecava_dinheiro",
+    "titulo": "O cavalo que defecava dinheiro (primeira sextilha)",
+    "autor": "Leandro Gomes de Barros",
+    "epoca": "Cordel Tradicional",
+    "metro_esperado": 7,
+    "forma_esperada": "Sextilha de Cordel",
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "texto": "Na cidade de Macaé\nAntigamente existia\nUm duque velho invejoso\nQue nada o satisfazia\nDesejava possuir\nTodo objeto que via.",
+    "mutacoes": [
+      {
+        "id": "leandro_cavalo_quebra_rima",
+        "tipo": "rima",
+        "descricao": "Quebra de rima nos versos pares (verso 6)",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 6,
+            "texto": "Todo objeto que guardava."
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Sextilha de Cordel",
+          "nota_min": 55,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "rima"
+          ]
+        }
+      },
+      {
+        "id": "leandro_cavalo_verso_hipermetrico",
+        "tipo": "metrica",
+        "descricao": "Verso 1 hipermetrico",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 1,
+            "texto": "Na grande cidade de Macaé"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Sextilha de Cordel",
+          "nota_min": 55,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "métrica"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "leandro_batalha_oliveiros_decima",
+    "titulo": "A Batalha de Oliveiros com Ferrabraz (primeira décima)",
+    "autor": "Leandro Gomes de Barros",
+    "epoca": "Cordel Tradicional",
+    "metro_esperado": 7,
+    "forma_esperada": "Décima Espinela",
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "texto": "Eram doze cavalheiros,\nHomens muito valorosos,\nDestemidos, animosos,\nEntre todos os guerreiros,\nComo bem fosse, Oliveiros\nUm dos pares de fiança\nQue sua perseverança\nVenceu todos infiéis,\nForam doze leões cruéis\nOs doze pares de França.",
+    "mutacoes": [
+      {
+        "id": "leandro_batalha_quebra_rima",
+        "tipo": "rima",
+        "descricao": "Quebra do fecho em C no verso 10",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 10,
+            "texto": "Os doze pares do sertão."
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Décima Espinela",
+          "nota_min": 60,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "rima"
+          ]
+        }
+      },
+      {
+        "id": "leandro_batalha_verso_hipometrico",
+        "tipo": "metrica",
+        "descricao": "Verso 1 reduzido para 5 sílabas",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 1,
+            "texto": "Eram doze pares,"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Décima Espinela",
+          "nota_min": 45,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "métrica"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "sa_carneiro_dispersao",
+    "titulo": "Dispersão (três primeiras quadras)",
+    "autor": "Mário de Sá-Carneiro",
+    "epoca": "Modernismo",
+    "metro_esperado": 7,
+    "forma_esperada": null,
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "texto": "Perdi-me dentro de mim\nPorque eu era labirinto,\nE hoje, quando me sinto,\nÉ com saudades de mim.\n\nPassei pela minha vida\nUm astro doido a sonhar.\nNa ânsia de ultrapassar,\nNem dei pela minha vida…\n\nPara mim é sempre ontem,\nNão tenho amanhã nem hoje:\nO tempo que aos outros foge\nCai sobre mim feito ontem.",
+    "mutacoes": []
+  },
+  {
+    "id": "campos_tabacaria_abertura",
+    "titulo": "Tabacaria (abertura)",
+    "autor": "Álvaro de Campos (Fernando Pessoa)",
+    "epoca": "Modernismo",
+    "metro_esperado": null,
+    "forma_esperada": null,
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      3,
+      5,
+      7,
+      14,
+      6,
+      18,
+      11,
+      21,
+      16,
+      20,
+      17,
+      20,
+      20
+    ],
+    "texto": "Não sou nada.\nNunca serei nada.\nNão posso querer ser nada.\nÀ parte isso, tenho em mim todos os sonhos do mundo.\nJanelas do meu quarto,\nDo meu quarto de um dos milhões do mundo que ninguém sabe quem é\n(E se soubessem quem é, o que saberiam?),\nDais para o mistério de uma rua cruzada constantemente por gente,\nPara uma rua inacessível a todos os pensamentos,\nReal, impossivelmente real, certa, desconhecidamente certa,\nCom o mistério das coisas por baixo das pedras e dos seres,\nCom a morte a pôr humidade nas paredes e cabelos brancos nos homens,\nCom o Destino a conduzir a carroça de tudo pela estrada de nada.",
+    "mutacoes": []
+  },
+  {
+    "id": "florbela_eu",
+    "titulo": "Eu...",
+    "autor": "Florbela Espanca",
+    "epoca": "Modernismo",
+    "metro_esperado": 10,
+    "forma_esperada": "Soneto Italiano (Petrarquiano)",
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "texto": "Eu sou a que no mundo anda perdida,\nEu sou a que na vida não tem norte,\nSou a irmã do Sonho, e desta sorte\nSou a crucificada... a dolorida...\n\nSombra de névoa ténue e esvaecida,\nE que o destino amargo, triste e forte,\nImpele brutalmente para a morte!\nAlma de luto sempre incompreendida!...\n\nSou aquela que passa e ninguém vê...\nSou a que chamam triste sem o ser...\nSou a que chora sem saber porquê...\n\nSou talvez a visão que Alguém sonhou,\nAlguém que veio ao mundo p'ra me ver,\nE que nunca na vida me encontrou!",
+    "mutacoes": [
+      {
+        "id": "florbela_eu_quebra_rima_quarteto",
+        "tipo": "rima",
+        "descricao": "Quebra de rima no verso 4 do primeiro quarteto",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 4,
+            "texto": "É dor que fere sem causar espanto."
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto Italiano (Petrarquiano)",
+          "nota_min": 55,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "rima"
+          ]
+        }
+      },
+      {
+        "id": "florbela_eu_verso_hipermetrico",
+        "tipo": "metrica",
+        "descricao": "Verso 1 hipermetrico com 11 sílabas métricas",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 1,
+            "texto": "Eu sou a que no mundo anda tão perdida,"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto Italiano (Petrarquiano)",
+          "nota_min": 55,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "métrica"
+          ]
+        }
+      },
+      {
+        "id": "florbela_eu_bloco_continuo",
+        "tipo": "estrutura",
+        "descricao": "Remoção de espaçamento entre quartetos e tercetos",
+        "operacoes": [
+          {
+            "op": "remover_espacos_estroficos"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto",
+          "nota_min": 50,
+          "nota_max": 95,
+          "observacoes_obrigatorias": [
+            "bloco único"
+          ]
+        }
+      },
+      {
+        "id": "florbela_eu_sem_regra_castilho",
+        "tipo": "configuracao",
+        "descricao": "Desativação da regra de Castilho",
+        "flags": {
+          "contagem_castilho": false
+        },
+        "expectativa": {
+          "forma_esperada": "Soneto",
+          "nota_min": 40,
+          "nota_max": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "francisca_julia_angelus",
+    "titulo": "Ângelus",
+    "autor": "Francisca Júlia",
+    "epoca": "Parnasianismo",
+    "metro_esperado": 12,
+    "forma_esperada": "Soneto Italiano (Petrarquiano)",
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    "texto": "Desmaia a tarde. Além, pouco e pouco, no poente,\nO sol, rei fatigado, em seu leito adormece:\nUma ave canta, ao longe; o ar pesado estremece\nDo Ângelus ao soluço agoniado e plangente.\n\nSalmos cheios de dor, impregnados de prece,\nSobem da terra ao céu numa ascensão ardente.\nE enquanto o vento chora e o crepúsculo desce,\nA ave-maria vai cantando, tristemente.\n\nNest'hora, muita vez, em que fala a saudade\nPela boca da noite e pelo som que passa,\nLausperene de amor cuja mágoa me invade,\n\nQuisera ser o som, ser a noite, ébria e douda\nDe trevas, o silêncio, esta nuvem que esvoaça,\nOu fundir-me na luz e desfazer-me toda.",
+    "mutacoes": [
+      {
+        "id": "francisca_julia_angelus_quebra_rima",
+        "tipo": "rima",
+        "descricao": "Quebra de rima no verso 4 do primeiro quarteto",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 4,
+            "texto": "Do Ângelus ao soluço agoniado e triste."
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto Italiano (Petrarquiano)",
+          "nota_min": 40,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "rima"
+          ]
+        }
+      },
+      {
+        "id": "francisca_julia_angelus_verso_hipermetrico",
+        "tipo": "metrica",
+        "descricao": "Verso 2 hipermetrico",
+        "operacoes": [
+          {
+            "op": "substituir",
+            "linha": 2,
+            "texto": "O sol, rei fatigado, em seu leito alto adormece:"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto Italiano (Petrarquiano)",
+          "nota_min": 40,
+          "nota_max": 98,
+          "observacoes_obrigatorias": [
+            "métrica"
+          ]
+        }
+      },
+      {
+        "id": "francisca_julia_angelus_bloco_continuo",
+        "tipo": "estrutura",
+        "descricao": "Remoção de espaçamento entre quartetos e tercetos",
+        "operacoes": [
+          {
+            "op": "remover_espacos_estroficos"
+          }
+        ],
+        "expectativa": {
+          "forma_esperada": "Soneto",
+          "nota_min": 35,
+          "nota_max": 95,
+          "observacoes_obrigatorias": [
+            "bloco único"
+          ]
+        }
+      },
+      {
+        "id": "francisca_julia_angelus_sem_regra_castilho",
+        "tipo": "configuracao",
+        "descricao": "Desativação da regra de Castilho",
+        "flags": {
+          "contagem_castilho": false
+        },
+        "expectativa": {
+          "forma_esperada": "Soneto",
+          "nota_min": 25,
+          "nota_max": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "camoes_descalca_vai_para_a_fonte",
+    "titulo": "Descalça vai para a fonte (vilancete)",
+    "autor": "Luís de Camões",
+    "epoca": "Renascimento",
+    "metro_esperado": 7,
+    "forma_esperada": null,
+    "elidir_pontuacao": true,
+    "versos_esperados": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "texto": "Descalça vai para a fonte\nLeonor pela verdura;\nVai formosa, e não segura.\n\nLeva na cabeça o pote,\nO testo nas mãos de prata,\nCinta de fina escarlata,\nSainho de chamalote:\nTraz a vasquinha de cote,\nMais branca que a neve pura;\nVai formosa, e não segura.\n\nDescobre a touca a garganta,\nCabelos de ouro entrançado,\nFita de cor d'encarnado,\nTão linda que o mundo espanta:\nChove nela graça tanta,\nQue dá graça à formosura;\nVai formosa, e não segura.",
     "mutacoes": []
   },
   {

@@ -4,7 +4,7 @@ Gera o dataset consolidado de léxico morfológico para o Lirica / joaju-lirica.
 Combina:
 - Tabela Canônica e classes fechadas
 - MorphoBr (substantivos, adjetivos, verbos e advérbios fletidos para o vocabulário geral)
-- Vocabulary from the 56-poem canonical corpus (gabarito_canonico.json)
+- Vocabulary from the 62-poem canonical corpus (gabarito_canonico.json)
 - DELAS (lemas e categorias canônicas)
 
 Saída: scripts/lexicon_entries.tsv

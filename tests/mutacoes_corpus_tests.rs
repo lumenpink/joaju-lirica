@@ -130,7 +130,7 @@ fn test_execucao_todas_mutacoes_declarativas_corpus() {
 
     let total_mutacoes: usize = gabarito.iter().map(|p| p.mutacoes.len()).sum();
     assert_eq!(
-        total_mutacoes, 104,
+        total_mutacoes, 111,
         "declarative mutation count changed; update the counts in README.md together"
     );
 

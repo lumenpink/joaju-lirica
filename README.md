@@ -6,7 +6,7 @@ Portuguese verse.
 ## Canonical corpus (ground truth)
 
 Validation runs verse by verse against the canonical corpus
-(`tests/corpus/gabarito_canonico.json`): **56 poems, 535 verses and 104
+(`tests/corpus/gabarito_canonico.json`): **62 poems, 607 verses and 111
 declarative mutations**, from medieval Galician-Portuguese lyric to
 modernism and popular forms (cordel, repente, sonnet variants).
 
@@ -20,8 +20,8 @@ The corpus test is a ratchet, not an approximation metric:
   allowlist may only shrink.
 - The expected poetic form is asserted by name, with known form mismatches
   recorded in the same allowlist.
-- Current state: 32/56 poems scan at 100% and 487/535 verses are exact; the
-  remaining 48 deviations are the allowlist.
+- Current state: 31/62 poems scan at 100% and 540/607 verses are exact; the
+  remaining 67 deviations are the allowlist.
 
 The former `golden_50.json` corpus was removed: it duplicated a 51-poem
 subset of the canonical corpus with weaker assertions, so it validated

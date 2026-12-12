@@ -288,6 +288,120 @@
       "verse": 11,
       "expected": 10,
       "actual": 11
+    },
+    {
+      "poem": "leandro_cavalo_defecava_dinheiro",
+      "verse": 1,
+      "expected": 7,
+      "actual": 8
+    },
+    {
+      "poem": "leandro_cavalo_defecava_dinheiro",
+      "verse": 6,
+      "expected": 7,
+      "actual": 6
+    },
+    {
+      "poem": "leandro_batalha_oliveiros_decima",
+      "verse": 9,
+      "expected": 7,
+      "actual": 8
+    },
+    {
+      "poem": "sa_carneiro_dispersao",
+      "verse": 3,
+      "expected": 7,
+      "actual": 6
+    },
+    {
+      "poem": "sa_carneiro_dispersao",
+      "verse": 7,
+      "expected": 7,
+      "actual": 6
+    },
+    {
+      "poem": "sa_carneiro_dispersao",
+      "verse": 9,
+      "expected": 7,
+      "actual": 6
+    },
+    {
+      "poem": "sa_carneiro_dispersao",
+      "verse": 12,
+      "expected": 7,
+      "actual": 6
+    },
+    {
+      "poem": "campos_tabacaria_abertura",
+      "verse": 7,
+      "expected": 11,
+      "actual": 12
+    },
+    {
+      "poem": "campos_tabacaria_abertura",
+      "verse": 8,
+      "expected": 21,
+      "actual": 20
+    },
+    {
+      "poem": "campos_tabacaria_abertura",
+      "verse": 12,
+      "expected": 20,
+      "actual": 21
+    },
+    {
+      "poem": "campos_tabacaria_abertura",
+      "verse": 13,
+      "expected": 20,
+      "actual": 21
+    },
+    {
+      "poem": "florbela_eu",
+      "verse": 3,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "florbela_eu",
+      "verse": 8,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "francisca_julia_angelus",
+      "verse": 1,
+      "expected": 12,
+      "actual": 13
+    },
+    {
+      "poem": "francisca_julia_angelus",
+      "verse": 3,
+      "expected": 12,
+      "actual": 13
+    },
+    {
+      "poem": "francisca_julia_angelus",
+      "verse": 4,
+      "expected": 12,
+      "actual": 13
+    },
+    {
+      "poem": "francisca_julia_angelus",
+      "verse": 7,
+      "expected": 12,
+      "actual": 13
+    },
+    {
+      "poem": "francisca_julia_angelus",
+      "verse": 13,
+      "expected": 12,
+      "actual": 13
+    },
+    {
+      "poem": "camoes_descalca_vai_para_a_fonte",
+      "verse": 13,
+      "expected": 7,
+      "actual": 5
     }
   ],
   "form_mismatches": [

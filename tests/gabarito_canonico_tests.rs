@@ -56,7 +56,7 @@ fn test_gabarito_canonico_verso_a_verso() {
     let known: KnownDeviations = serde_json::from_str(include_str!("corpus/known_deviations.json"))
         .expect("known deviations allowlist must deserialize");
 
-    assert_eq!(gabarito.len(), 56, "canonical corpus poem count changed; update the counts in README.md and docs/corpus-licensing.md together");
+    assert_eq!(gabarito.len(), 62, "canonical corpus poem count changed; update the counts in README.md and docs/corpus-licensing.md together");
 
     let mut deviations: BTreeSet<VerseDeviation> = BTreeSet::new();
     let mut form_mismatches: BTreeSet<FormMismatch> = BTreeSet::new();
@@ -117,7 +117,7 @@ fn test_gabarito_canonico_verso_a_verso() {
         }
     }
 
-    assert_eq!(total_verses, 535, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
+    assert_eq!(total_verses, 607, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
     println!(
         "canonical corpus: {}/{} poems at 100%, {}/{} verses exact, {} known deviations",
         perfect_poems,
@@ -206,11 +206,11 @@ fn test_replacement_sonnets_public_domain() {
 }
 
 #[test]
-fn test_sonetos_shakespeariano_e_spenseriano_gabarito_100_por_cento() {
+fn test_soneto_spenseriano_gabarito_100_por_cento() {
     let json_data = include_str!("corpus/gabarito_canonico.json");
     let gabarito: Vec<PoemaGabarito> = serde_json::from_str(json_data).unwrap();
 
-    let ids = ["profana_shakespeariano", "spenseriano_nome_areia"];
+    let ids = ["spenseriano_nome_areia"];
 
     for id in ids {
         let p_gab = gabarito
@@ -295,20 +295,20 @@ fn test_contraprova_gabarito_desvio_detectado() {
     let json_data = include_str!("corpus/gabarito_canonico.json");
     let gabarito: Vec<serde_json::Value> = serde_json::from_str(json_data).unwrap();
 
-    let p_profana = gabarito
+    let p_spenseriano = gabarito
         .iter()
-        .find(|p| p["id"] == "profana_shakespeariano")
-        .expect("Deve encontrar profana_shakespeariano");
+        .find(|p| p["id"] == "spenseriano_nome_areia")
+        .expect("Deve encontrar spenseriano_nome_areia");
 
-    let mutacoes = p_profana["mutacoes"]
+    let mutacoes = p_spenseriano["mutacoes"]
         .as_array()
-        .expect("Profana deve possuir mutações");
+        .expect("Spenseriano deve possuir mutações");
     let m_distico = mutacoes
         .iter()
-        .find(|m| m["id"] == "profana_quebra_distico")
-        .expect("Deve encontrar profana_quebra_distico");
+        .find(|m| m["id"] == "spenseriano_quebra_distico")
+        .expect("Deve encontrar spenseriano_quebra_distico");
 
-    let texto_original = p_profana["texto"].as_str().unwrap();
+    let texto_original = p_spenseriano["texto"].as_str().unwrap();
     let sub = &m_distico["operacoes"][0]["texto"].as_str().unwrap();
     let mut linhas: Vec<&str> = texto_original.lines().collect();
     let ult_idx = linhas.len() - 1;
@@ -375,7 +375,7 @@ fn test_classificacao_rimas_gabarito_canonico() {
     }
 
     println!(
-        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (56 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
+        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (62 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
         total_pares,
         total_pobres,
         (total_pobres as f64 / total_pares as f64) * 100.0,
