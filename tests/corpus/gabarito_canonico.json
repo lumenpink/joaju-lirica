@@ -380,7 +380,7 @@
     "autor": "Luís de Camões",
     "epoca": "Renascimento",
     "metro_esperado": 10,
-    "forma_esperada": "Oitava Camoniana",
+    "forma_esperada": "Oitava Camoniana (Rima Real)",
     "elidir_pontuacao": true,
     "versos_esperados": [
       10,
@@ -868,7 +868,7 @@
     "autor": "Bento Teixeira",
     "epoca": "Barroco",
     "metro_esperado": 10,
-    "forma_esperada": "Oitava Camoniana",
+    "forma_esperada": "Oitava Camoniana (Rima Real)",
     "elidir_pontuacao": true,
     "versos_esperados": [
       10,
@@ -1258,7 +1258,7 @@
     "autor": "Gonçalves Dias",
     "epoca": "Romantismo",
     "metro_esperado": 7,
-    "forma_esperada": "Quadra / Trova",
+    "forma_esperada": "Quadra / Trova Popular",
     "elidir_pontuacao": true,
     "versos_esperados": [
       7,
@@ -1478,23 +1478,6 @@
       10
     ],
     "texto": "Eu venho das bandas de onde o vento sopra,\nCavalgo cantando no lombo do gado,\nEnfrento a coruja, o tiziu e a cobra,\nCantando o meu verso bem compassado;\nNo mundo da rima ninguém me dobra,\nNem fica no meio do campo tombado;\nTrago a viola afinada e tinindo,\nE vejo o horizonte no sol surgindo,\nNa força e bravura de um cavaleiro,\nNo ritmo e compasso do chão brasileiro.",
-    "mutacoes": []
-  },
-  {
-    "id": "patativa_assare_triste_partida",
-    "titulo": "A Triste Partida",
-    "autor": "Patativa do Assaré",
-    "epoca": "Poesia Popular",
-    "metro_esperado": null,
-    "forma_esperada": null,
-    "elidir_pontuacao": true,
-    "versos_esperados": [
-      10,
-      12,
-      10,
-      11
-    ],
-    "texto": "Setembro passou, outubro e novembro\nJá estamos em pleno rigor do sertão;\nNão cai uma gota de água na serra,\nNem brota uma folha sequer pelo chão.",
     "mutacoes": []
   },
   {
@@ -2333,7 +2316,7 @@
     "autor": "Fernando Pessoa",
     "epoca": "Modernismo",
     "metro_esperado": 7,
-    "forma_esperada": "Quadra / Trova",
+    "forma_esperada": "Quadra / Trova Popular",
     "elidir_pontuacao": true,
     "versos_esperados": [
       7,
@@ -2390,10 +2373,10 @@
     "mutacoes": []
   },
   {
-    "id": "vinicius_fidelidade",
-    "titulo": "Soneto de Fidelidade",
-    "autor": "Vinícius de Moraes",
-    "epoca": "Modernismo",
+    "id": "camoes_eu_cantarei",
+    "titulo": "Eu cantarei de amor tão docemente",
+    "autor": "Luís de Camões",
+    "epoca": "Renascimento",
     "metro_esperado": 10,
     "forma_esperada": "Soneto Italiano (Petrarquiano)",
     "elidir_pontuacao": true,
@@ -2413,10 +2396,10 @@
       10,
       10
     ],
-    "texto": "De tudo, ao meu amor serei atento\nAntes, e com tal zelo, e sempre tanto\nQue mesmo em face do maior encanto\nDele se encante mais meu pensamento.\n\nQuero vivê-lo em cada vão momento\nE em seu louvor hei de espalhar meu canto\nE rir meu riso e derramar meu pranto\nAo seu pesar ou seu contentamento.\n\nE assim, quando mais tarde me procure\nQuem sabe a morte, angústia de quem vive\nQuem sabe a solidão, fim de quem ama\n\nEu possa me dizer do amor (que tive):\nQue não seja imortal, posto que é chama\nMas que seja infinito enquanto dure.",
+    "texto": "Eu cantarei de amor tão docemente,\nPor uns termos em si tão concertados,\nQue dois mil acidentes namorados\nFaça sentir ao peito que não sente.\n\nFarei que Amor a todos avivente,\nPintando mil segredos delicados,\nBrandas iras, suspiros magoados,\nTemerosa ousadia, e pena, ausente.\n\nTambém, Senhora, do desprezo honesto\nDe vossa vista branda e rigorosa,\nContentar-me-ei dizendo a menor parte.\n\nPorém, para cantar de vosso gesto\nA composição alta e milagrosa,\nAqui falta saber, engenho, e arte.",
     "mutacoes": [
       {
-        "id": "vinicius_fidelidade_quebra_rima_quarteto",
+        "id": "camoes_eu_cantarei_quebra_rima_quarteto",
         "tipo": "rima",
         "descricao": "Quebra de rima no verso 4 do primeiro quarteto",
         "operacoes": [
@@ -2436,7 +2419,7 @@
         }
       },
       {
-        "id": "vinicius_fidelidade_verso_hipermetrico",
+        "id": "camoes_eu_cantarei_verso_hipermetrico",
         "tipo": "metrica",
         "descricao": "Verso 1 hipermetrico com 11 sílabas métricas",
         "operacoes": [
@@ -2456,7 +2439,7 @@
         }
       },
       {
-        "id": "vinicius_fidelidade_bloco_continuo",
+        "id": "camoes_eu_cantarei_bloco_continuo",
         "tipo": "estrutura",
         "descricao": "Remoção de espaçamento entre quartetos e tercetos",
         "operacoes": [
@@ -2474,7 +2457,7 @@
         }
       },
       {
-        "id": "vinicius_fidelidade_sem_regra_castilho",
+        "id": "camoes_eu_cantarei_sem_regra_castilho",
         "tipo": "configuracao",
         "descricao": "Desativação da regra de Castilho",
         "flags": {
@@ -2489,10 +2472,10 @@
     ]
   },
   {
-    "id": "vinicius_separacao",
-    "titulo": "Soneto de Separação",
-    "autor": "Vinícius de Moraes",
-    "epoca": "Modernismo",
+    "id": "bocage_ja_bocage",
+    "titulo": "Já Bocage não sou",
+    "autor": "Manuel Maria Barbosa du Bocage",
+    "epoca": "Arcadismo",
     "metro_esperado": 10,
     "forma_esperada": "Soneto Italiano (Petrarquiano)",
     "elidir_pontuacao": true,
@@ -2512,10 +2495,10 @@
       10,
       10
     ],
-    "texto": "De repente do riso fez-se o pranto\nSilencioso e branco como a bruma\nE das bocas unidas fez-se a espuma\nE das mãos espalmadas fez-se o espanto.\n\nDe repente da calma fez-se o vento\nQue dos olhos desfez a última chama\nE da paixão fez-se o pressentimento\nE do momento imóvel fez-se o drama.\n\nDe repente, não mais que de repente\nFez-se de triste o que se fez amante\nE de sozinho o que se fez contente\n\nFez-se do amigo próximo o distante\nFez-se da vida uma aventura errante\nDe repente, não mais que de repente.",
+    "texto": "Já Bocage não sou!... À cova escura\nMeu estro vai parar desfeito em vento...\nEu aos Céus ultrajei! O meu tormento\nLeve me torne sempre a terra dura.\n\nConheço agora já quão vã figura\nEm prosa e verso fez meu louco intento;\nMusa!... Tivera algum merecimento,\nSe um raio da razão seguisse pura!\n\nEu me arrependo; a língua quase fria\nBrade em alto pregão à mocidade,\nQue atrás do som fantástico corria.\n\nOutro Aretino fui... A santidade\nManchei!... Oh! Se me creste, gente ímpia,\nRasga meus versos, crê na eternidade!",
     "mutacoes": [
       {
-        "id": "vinicius_separacao_quebra_rima_quarteto",
+        "id": "bocage_ja_bocage_quebra_rima_quarteto",
         "tipo": "rima",
         "descricao": "Quebra de rima no verso 4 do primeiro quarteto",
         "operacoes": [
@@ -2535,7 +2518,7 @@
         }
       },
       {
-        "id": "vinicius_separacao_verso_hipermetrico",
+        "id": "bocage_ja_bocage_verso_hipermetrico",
         "tipo": "metrica",
         "descricao": "Verso 1 hipermetrico com 11 sílabas métricas",
         "operacoes": [
@@ -2555,7 +2538,7 @@
         }
       },
       {
-        "id": "vinicius_separacao_bloco_continuo",
+        "id": "bocage_ja_bocage_bloco_continuo",
         "tipo": "estrutura",
         "descricao": "Remoção de espaçamento entre quartetos e tercetos",
         "operacoes": [
@@ -2573,7 +2556,7 @@
         }
       },
       {
-        "id": "vinicius_separacao_sem_regra_castilho",
+        "id": "bocage_ja_bocage_sem_regra_castilho",
         "tipo": "configuracao",
         "descricao": "Desativação da regra de Castilho",
         "flags": {
@@ -2586,50 +2569,6 @@
         }
       }
     ]
-  },
-  {
-    "id": "cecilia_meireles_motivo",
-    "titulo": "Motivo",
-    "autor": "Cecília Meireles",
-    "epoca": "Modernismo",
-    "metro_esperado": null,
-    "forma_esperada": null,
-    "elidir_pontuacao": true,
-    "versos_esperados": [
-      8,
-      8,
-      8,
-      3,
-      8,
-      8,
-      8,
-      2
-    ],
-    "texto": "Eu canto porque o instante existe\ne a minha vida está completa.\nNão sou alegre nem sou triste:\nsou poeta.\n\nIrmão das coisas fugidias,\nnão sinto gozo nem tormento.\nAtravesso noites e dias\nno vento.",
-    "mutacoes": []
-  },
-  {
-    "id": "drummond_meio_caminho",
-    "titulo": "No meio do caminho",
-    "autor": "Carlos Drummond de Andrade",
-    "epoca": "Modernismo",
-    "metro_esperado": null,
-    "forma_esperada": null,
-    "elidir_pontuacao": true,
-    "versos_esperados": [
-      11,
-      11,
-      4,
-      11,
-      12,
-      13,
-      13,
-      4,
-      11,
-      11
-    ],
-    "texto": "No meio do caminho tinha uma pedra\ntinha uma pedra no meio do caminho\ntinha uma pedra\nno meio do caminho tinha uma pedra.\n\nNunca me esquecerei desse acontecimento\nna vida de minhas retinas tão fatigadas.\nNunca me esquecerei que no meio do caminho\ntinha uma pedra\ntinha uma pedra no meio do caminho\nno meio do caminho tinha uma pedra.",
-    "mutacoes": []
   },
   {
     "id": "profana_shakespeariano",
@@ -3093,89 +3032,6 @@
         }
       }
     ]
-  },
-  {
-    "id": "cordel_pavao_misterioso",
-    "titulo": "O Romance do Pavão Misterioso",
-    "autor": "José Camelo de Melo Rezende",
-    "epoca": "Literatura de Cordel (Tradição Popular)",
-    "metro_esperado": 7,
-    "forma_esperada": "Sextilha de Cordel",
-    "elidir_pontuacao": true,
-    "versos_esperados": [
-      7,
-      7,
-      7,
-      7,
-      7,
-      7
-    ],
-    "texto": "Eu vou contar uma história\nDum pavão misterioso,\nQue voou na antiga Grécia\nCom um moço corajoso,\nRaptando uma linda moça\nDum conde mui poderoso.",
-    "mutacoes": [
-      {
-        "id": "cordel_pavao_quebra_rima",
-        "tipo": "rima",
-        "descricao": "Quebra da rima par obrigatória (xAxAxA) no verso 6",
-        "operacoes": [
-          {
-            "op": "substituir",
-            "linha": 6,
-            "texto": "Dum conde de rica nobreza."
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Sextilha de Cordel",
-          "nota_min": 30,
-          "nota_max": 98,
-          "observacoes_obrigatorias": [
-            "rima"
-          ]
-        }
-      },
-      {
-        "id": "cordel_pavao_verso_hipermetrico",
-        "tipo": "metrica",
-        "descricao": "Verso 2 hipermetrico com 8 sílabas métricas",
-        "operacoes": [
-          {
-            "op": "substituir",
-            "linha": 2,
-            "texto": "De um lindo pavão muito misterioso,"
-          }
-        ],
-        "expectativa": {
-          "forma_esperada": "Sextilha de Cordel",
-          "nota_min": 30,
-          "nota_max": 98,
-          "observacoes_obrigatorias": [
-            "métrica"
-          ]
-        }
-      }
-    ]
-  },
-  {
-    "id": "pajada_gaucha_pampa",
-    "titulo": "Pajada do Gaúcho Missioneiro",
-    "autor": "Jayme Caetano Braun (Tradição Pampeana)",
-    "epoca": "Poesia Gaúcha Regional",
-    "metro_esperado": 7,
-    "forma_esperada": null,
-    "elidir_pontuacao": true,
-    "versos_esperados": [
-      7,
-      7,
-      7,
-      7,
-      7,
-      7,
-      7,
-      7,
-      7,
-      7
-    ],
-    "texto": "Eu trago na minha voz\nA voz de todo o passado,\nDo tempo velho, esquecido,\nQue trago ressuscitado;\nPelo verso compassado\nDesta guitarra campeira,\nQue vibra de tal maneira\nNum lamento tão profundo,\nQue parece vir do fundo\nDa minha terra missioneira!",
-    "mutacoes": []
   },
   {
     "id": "galope_beira_mar_calunga",

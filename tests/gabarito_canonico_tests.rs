@@ -19,101 +19,127 @@ struct PoemaGabarito {
     texto: String,
 }
 
+#[derive(Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+struct VerseDeviation {
+    poem: String,
+    verse: usize,
+    expected: usize,
+    actual: usize,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+struct FormMismatch {
+    poem: String,
+    expected: String,
+    actual: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct KnownDeviations {
+    verse_deviations: Vec<VerseDeviation>,
+    form_mismatches: Vec<FormMismatch>,
+}
+
+/// Ratchet test (issue #26): every verse must match its audited count, except
+/// the deviations recorded in `corpus/known_deviations.json`. The comparison
+/// is exact set equality, so a new deviation fails and fixing a known
+/// deviation without removing its allowlist entry also fails. The allowlist
+/// may only shrink. Expected poetic form is asserted by name, with known
+/// mismatches recorded in the same allowlist.
 #[test]
 fn test_gabarito_canonico_verso_a_verso() {
-    let json_data = include_str!("corpus/gabarito_canonico.json");
+    use std::collections::BTreeSet;
+
     let gabarito: Vec<PoemaGabarito> =
-        serde_json::from_str(json_data).expect("Deve desserializar gabarito_canonico.json");
+        serde_json::from_str(include_str!("corpus/gabarito_canonico.json"))
+            .expect("canonical corpus must deserialize");
+    let known: KnownDeviations = serde_json::from_str(include_str!("corpus/known_deviations.json"))
+        .expect("known deviations allowlist must deserialize");
 
-    assert!(
-        gabarito.len() >= 61,
-        "Gabarito Canônico deve conter pelo menos 61 poemas, contém {}",
-        gabarito.len()
-    );
+    assert_eq!(gabarito.len(), 56, "canonical corpus poem count changed; update the counts in README.md and docs/corpus-licensing.md together");
 
-    let mut poemas_100_por_cento = 0;
-    let mut total_versos_auditados = 0;
-    let mut desvios = Vec::new();
+    let mut deviations: BTreeSet<VerseDeviation> = BTreeSet::new();
+    let mut form_mismatches: BTreeSet<FormMismatch> = BTreeSet::new();
+    let mut total_verses = 0usize;
+    let mut perfect_poems = 0usize;
 
     for poema in &gabarito {
         let p = escandir_poema(
             &poema.texto,
             poema.elidir_pontuacao,
             false,
-            true, // Castilho
-            true, // Rimas
+            true, // Castilho counting
+            true, // rhyme analysis
         );
 
         assert_eq!(
             p.versos.len(),
             poema.versos_esperados.len(),
-            "Poema '{}' ({}) gerou {} versos, gabarito tem {}",
+            "poem '{}' ({}) produced {} verses, corpus expects {}",
             poema.id,
             poema.titulo,
             p.versos.len(),
             poema.versos_esperados.len()
         );
 
-        let mut versos_corretos = 0;
+        let mut poem_deviations = 0usize;
         for (i, v) in p.versos.iter().enumerate() {
-            total_versos_auditados += 1;
-            let esperado = poema.versos_esperados[i];
-            if v.total_metricas == esperado {
-                versos_corretos += 1;
-            } else {
-                desvios.push(format!(
-                    "[{}] v{:02}: esperado {} sils, obtido {} ('{}')",
-                    poema.id,
-                    i + 1,
-                    esperado,
-                    v.total_metricas,
-                    p.linhas_originais[i]
-                ));
+            total_verses += 1;
+            let expected = poema.versos_esperados[i];
+            if v.total_metricas != expected {
+                poem_deviations += 1;
+                deviations.insert(VerseDeviation {
+                    poem: poema.id.clone(),
+                    verse: i + 1,
+                    expected,
+                    actual: v.total_metricas,
+                });
             }
         }
-
-        if versos_corretos == p.versos.len() {
-            poemas_100_por_cento += 1;
+        if poem_deviations == 0 {
+            perfect_poems += 1;
         }
 
-        // Validação de forma poética quando exigida
         if let Some(ref forma_nome) = poema.forma_esperada {
-            let diag = avaliar_forma_poetica(&p);
-            assert!(
-                diag.is_some(),
-                "Poema '{}' ({}) deveria ter forma '{}'",
-                poema.id,
-                poema.titulo,
-                forma_nome
-            );
+            let diag = avaliar_forma_poetica(&p).unwrap_or_else(|| {
+                panic!(
+                    "poem '{}' ({}) should be diagnosed as '{}', got no form",
+                    poema.id, poema.titulo, forma_nome
+                )
+            });
+            if diag.nome != *forma_nome {
+                form_mismatches.insert(FormMismatch {
+                    poem: poema.id.clone(),
+                    expected: forma_nome.clone(),
+                    actual: diag.nome.clone(),
+                });
+            }
         }
     }
 
+    assert_eq!(total_verses, 535, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
     println!(
-        "\n★ GABARITO CANÔNICO: {}/{} poemas com 100% de conformidade exata (total versos: {})",
-        poemas_100_por_cento,
+        "canonical corpus: {}/{} poems at 100%, {}/{} verses exact, {} known deviations",
+        perfect_poems,
         gabarito.len(),
-        total_versos_auditados
+        total_verses - deviations.len(),
+        total_verses,
+        deviations.len()
     );
 
-    assert!(
-        total_versos_auditados >= 570,
-        "Total de versos auditados deve ser >= 570, foi {}",
-        total_versos_auditados
+    let allowed: BTreeSet<VerseDeviation> = known.verse_deviations.into_iter().collect();
+    assert_eq!(
+        deviations, allowed,
+        "verse deviations differ from tests/corpus/known_deviations.json: \
+         new deviations must be fixed in the engine, and fixed deviations must \
+         be removed from the allowlist (it may only shrink)"
     );
 
-    if !desvios.is_empty() {
-        println!("Desvios detectados no Gabarito:");
-        for d in &desvios {
-            println!("  • {}", d);
-        }
-    }
-
-    // A maioria absoluta dos poemas com métrica estrita deve atingir conformidade exemplar
-    assert!(
-        poemas_100_por_cento >= 19,
-        "Ao menos 19 poemas canônicos devem ter 100% de acerto estrito verso a verso, obtido {}",
-        poemas_100_por_cento
+    let allowed_forms: BTreeSet<FormMismatch> = known.form_mismatches.into_iter().collect();
+    assert_eq!(
+        form_mismatches, allowed_forms,
+        "form mismatches differ from tests/corpus/known_deviations.json: \
+         expected form is asserted by name and the allowlist may only shrink"
     );
 }
 
@@ -148,36 +174,35 @@ fn test_camoes_sonetos_e_lusiadas_gabarito_100_por_cento() {
     }
 }
 
+/// The two public-domain sonnets that replaced the Vinicius de Moraes
+/// sonnets removed for licensing reasons (issue #26).
 #[test]
-fn test_vinicius_sonetos_gabarito_100_por_cento() {
-    let json_data = include_str!("corpus/gabarito_canonico.json");
-    let gabarito: Vec<PoemaGabarito> = serde_json::from_str(json_data).unwrap();
+fn test_replacement_sonnets_public_domain() {
+    let gabarito: Vec<PoemaGabarito> =
+        serde_json::from_str(include_str!("corpus/gabarito_canonico.json")).unwrap();
 
-    let ids_vinicius = ["vinicius_fidelidade", "vinicius_separacao"];
-
-    for id in ids_vinicius {
-        let p_gab = gabarito.iter().find(|p| p.id == id).unwrap();
+    for id in ["camoes_eu_cantarei", "bocage_ja_bocage"] {
+        let p_gab = gabarito
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap_or_else(|| panic!("replacement sonnet '{}' must be in the corpus", id));
         let p = escandir_poema(&p_gab.texto, p_gab.elidir_pontuacao, false, true, true);
 
-        assert_eq!(p.versos.len(), 14);
-        for (i, v) in p.versos.iter().enumerate() {
-            assert_eq!(
-                v.total_metricas,
-                10,
-                "Vinícius [{}] verso {} ('{}') deve ter exatamente 10 sílabas, teve {}",
-                id,
-                i + 1,
-                p.linhas_originais[i],
-                v.total_metricas
-            );
-            assert!(
-                v.classificacao.as_deref().unwrap().contains("Decassílabo"),
-                "Vinícius [{}] verso {} deve ser decassílabo",
-                id,
-                i + 1
-            );
-        }
+        assert_eq!(p.versos.len(), 14, "'{}' must have 14 verses", id);
+        let diag = avaliar_forma_poetica(&p).expect("replacement sonnet must have a form");
+        assert_eq!(
+            diag.nome, "Soneto Italiano (Petrarquiano)",
+            "'{}' must be diagnosed as an Italian sonnet",
+            id
+        );
     }
+
+    assert!(
+        gabarito
+            .iter()
+            .all(|p| !p.autor.contains("Vinícius") && !p.autor.contains("Vinicius")),
+        "no Vinicius de Moraes poem may remain in the public corpus"
+    );
 }
 
 #[test]
@@ -350,7 +375,7 @@ fn test_classificacao_rimas_gabarito_canonico() {
     }
 
     println!(
-        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (55 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
+        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (56 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
         total_pares,
         total_pobres,
         (total_pobres as f64 / total_pares as f64) * 100.0,
@@ -410,8 +435,6 @@ fn test_expansao_regional_e_fonotatica_gabarito() {
         serde_json::from_str(json_data).expect("Deve desserializar gabarito_canonico.json");
 
     let ids_obrigatorios = [
-        "cordel_pavao_misterioso",
-        "pajada_gaucha_pampa",
         "galope_beira_mar_calunga",
         "augusto_anjos_vencido",
         "cruz_sousa_carceres",

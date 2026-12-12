@@ -77,8 +77,10 @@ fn test_hiatos_deterministas_sem_acento_vs_com_acento() {
 
 #[test]
 fn test_pontuacao_bloqueia_sinalefa() {
+    // Punctuation blocks sinalefa only when eliding it is explicitly
+    // disabled; the default matches the canonical corpus (issue #26).
     let verso_virgula = "Fogo, ardente sem se ver";
-    let esc = escandir_verso(verso_virgula);
+    let esc = joaju_lirica::escandir_verso_com_opcoes(verso_virgula, false, false, true);
 
     // "Fogo," ends with comma, so it should not merge with "ar"
     let fusoes: Vec<&str> = esc
@@ -139,6 +141,21 @@ Fogo, ardente sem se ver
         .silabas
         .iter()
         .any(|s| s.fusao && s.texto.contains("go_ar")));
+}
+
+#[test]
+fn test_defaults_match_canonical_corpus_configuration() {
+    // Issue #26: the validated corpus configuration elides punctuation, so
+    // the API defaults must do the same instead of silently diverging.
+    assert!(joaju_lirica::PoemaConfig::default().elidir_pontuacao);
+    let esc = escandir_verso("Fogo, ardente sem se ver");
+    assert!(
+        esc.silabas
+            .iter()
+            .any(|s| s.fusao && s.texto.contains("go_ar")),
+        "default scansion must not let the comma block sinalefa: {:?}",
+        esc.silabas.iter().map(|s| &s.texto).collect::<Vec<_>>()
+    );
 }
 
 #[test]
@@ -293,7 +310,7 @@ fn test_verso14_camoes_decassilabo() {
 }
 
 #[test]
-fn test_ditongo_ao_e_soneto_fidelidade() {
+fn test_ditongo_ao_e_versos_canonicos() {
     use joaju_lirica::escandir_verso_com_opcoes;
 
     // "ao" e "aos" devem ser uma única sílaba átona
@@ -307,12 +324,13 @@ fn test_ditongo_ao_e_soneto_fidelidade() {
     assert_eq!(esc_aos.silabas[0].texto, "aos");
     assert!(!esc_aos.silabas[0].tonica, "aos deve ser átono");
 
-    // Verso 8 do Soneto de Fidelidade de Vinícius de Moraes
-    let v8 = "Ao seu pesar ou seu contentamento.";
+    // Camões, "Eu cantarei de amor tão docemente", verse 4 (public domain;
+    // replaced a Vinicius de Moraes verse removed for licensing, issue #26)
+    let v8 = "Faça sentir ao peito que não sente.";
     let esc_v8 = escandir_verso_com_opcoes(v8, true, false, true);
     assert_eq!(
         esc_v8.total_metricas, 10,
-        "Verso 8 de Vinícius deve ser decassílabo exato, teve {}",
+        "Camões verse 4 must scan as an exact decasyllable, got {}",
         esc_v8.total_metricas
     );
     assert!(
@@ -324,12 +342,12 @@ fn test_ditongo_ao_e_soneto_fidelidade() {
         "Verso 8 deve ser classificado como Decassílabo"
     );
 
-    // Verso 1 do Soneto de Fidelidade
-    let v1 = "De tudo, ao meu amor serei atento";
+    // Bocage, "Já Bocage não sou", verse 2 (public domain)
+    let v1 = "Meu estro vai parar desfeito em vento...";
     let esc_v1 = escandir_verso_com_opcoes(v1, true, false, true);
     assert_eq!(
         esc_v1.total_metricas, 10,
-        "Verso 1 de Vinícius deve ser decassílabo exato, teve {}",
+        "Bocage verse 2 must scan as an exact decasyllable, got {}",
         esc_v1.total_metricas
     );
 }
@@ -393,8 +411,13 @@ fn test_sinalefa_terciaria_clitico_atono_intermediario() {
         "Sílaba tônica 'á' não pode ser absorvida em fusão terciária"
     );
 
-    // 3. Mutação: pontuação entre serra e o clítico bloqueia sinalefa
-    let esc_virgula = escandir_verso("O horizonte da serra, a alvorecer");
+    // 3. Mutação: com elisão de pontuação desativada, a vírgula bloqueia a sinalefa
+    let esc_virgula = joaju_lirica::escandir_verso_com_opcoes(
+        "O horizonte da serra, a alvorecer",
+        false,
+        false,
+        true,
+    );
     assert!(
         !esc_virgula.silabas.iter().any(|s| s.texto.contains("ra_a")),
         "Vírgula após serra deve bloquear a sinalefa"

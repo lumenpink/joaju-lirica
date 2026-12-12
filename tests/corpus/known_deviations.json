@@ -1,0 +1,310 @@
+{
+  "comment": "Ratchet allowlist for the canonical corpus (issue #26). Every entry is a known deviation between the audited expected count and the engine output. The corpus test asserts exact set equality: a new deviation fails, and fixing a deviation without removing its entry also fails. Entries may only be removed, never added, except when a poem is newly added to the corpus with audited counts the engine does not yet meet.",
+  "verse_deviations": [
+    {
+      "poem": "gregorio_matos_instabilidade",
+      "verse": 14,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "gregorio_matos_maria",
+      "verse": 6,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "gregorio_matos_cristo",
+      "verse": 13,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "prosopopeia_canto1",
+      "verse": 3,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "prosopopeia_canto1",
+      "verse": 6,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "claudio_manuel_soneto7",
+      "verse": 6,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "claudio_manuel_soneto7",
+      "verse": 11,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "bocage_olha_marilia",
+      "verse": 6,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "bocage_olha_marilia",
+      "verse": 9,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "bocage_inverno",
+      "verse": 5,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "bocage_inverno",
+      "verse": 13,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "basilio_gama_uraguai",
+      "verse": 1,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "alvares_azevedo_lembranca_morrer",
+      "verse": 2,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "ze_limeira_martelo",
+      "verse": 1,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "ze_limeira_martelo",
+      "verse": 2,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "ze_limeira_martelo",
+      "verse": 6,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "ze_limeira_martelo",
+      "verse": 8,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "ze_limeira_martelo",
+      "verse": 10,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "olavo_bilac_ouvir_estrelas",
+      "verse": 2,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "olavo_bilac_ouvir_estrelas",
+      "verse": 7,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "olavo_bilac_a_um_poeta",
+      "verse": 3,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "olavo_bilac_a_um_poeta",
+      "verse": 5,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "olavo_bilac_a_um_poeta",
+      "verse": 7,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "raimundo_correia_as_pombas",
+      "verse": 6,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "raimundo_correia_as_pombas",
+      "verse": 11,
+      "expected": 10,
+      "actual": 12
+    },
+    {
+      "poem": "raimundo_correia_as_pombas",
+      "verse": 13,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "raimundo_correia_as_pombas",
+      "verse": 14,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "raimundo_correia_mal_secreto",
+      "verse": 2,
+      "expected": 10,
+      "actual": 8
+    },
+    {
+      "poem": "raimundo_correia_mal_secreto",
+      "verse": 3,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "raimundo_correia_mal_secreto",
+      "verse": 8,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "alberto_oliveira_vaso_chines",
+      "verse": 2,
+      "expected": 10,
+      "actual": 12
+    },
+    {
+      "poem": "alberto_oliveira_vaso_chines",
+      "verse": 3,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "alberto_oliveira_vaso_chines",
+      "verse": 5,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "alberto_oliveira_vaso_chines",
+      "verse": 11,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "alberto_oliveira_vaso_grego",
+      "verse": 14,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "cruz_sousa_sinfonias",
+      "verse": 1,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "cruz_sousa_sinfonias",
+      "verse": 4,
+      "expected": 10,
+      "actual": 8
+    },
+    {
+      "poem": "cruz_sousa_bracos",
+      "verse": 8,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "camilo_pessanha_caminho",
+      "verse": 8,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "camilo_pessanha_caminho",
+      "verse": 14,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "pessoa_autopsicografia",
+      "verse": 1,
+      "expected": 7,
+      "actual": 8
+    },
+    {
+      "poem": "pessoa_autopsicografia",
+      "verse": 10,
+      "expected": 7,
+      "actual": 8
+    },
+    {
+      "poem": "camoes_eu_cantarei",
+      "verse": 11,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "bocage_ja_bocage",
+      "verse": 13,
+      "expected": 10,
+      "actual": 9
+    },
+    {
+      "poem": "galope_beira_mar_calunga",
+      "verse": 8,
+      "expected": 9,
+      "actual": 8
+    },
+    {
+      "poem": "augusto_anjos_vencido",
+      "verse": 6,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "augusto_anjos_vencido",
+      "verse": 10,
+      "expected": 10,
+      "actual": 11
+    },
+    {
+      "poem": "augusto_anjos_vencido",
+      "verse": 11,
+      "expected": 10,
+      "actual": 11
+    }
+  ],
+  "form_mismatches": [
+    {
+      "poem": "ze_limeira_martelo",
+      "expected": "Martelo Agalopado",
+      "actual": "Décima Espinela"
+    },
+    {
+      "poem": "camilo_pessanha_caminho",
+      "expected": "Soneto Italiano (Petrarquiano)",
+      "actual": "Soneto Inglês (Shakespeariano)"
+    },
+    {
+      "poem": "pessoa_autopsicografia",
+      "expected": "Quadra / Trova Popular",
+      "actual": "Sonetilha (Sonetino)"
+    }
+  ]
+}

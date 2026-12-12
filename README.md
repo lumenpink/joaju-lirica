@@ -1,38 +1,83 @@
 # joaju-lirica
 
-Motor determinístico de escansão poética e análise rítmica para versos em língua portuguesa, construído em Rust.
+Deterministic poetic scansion and rhythm analysis engine in Rust for
+Portuguese verse.
 
-## 🏛️ Gabarito Canônico (*Ground Truth*)
+## Canonical corpus (ground truth)
 
-O projeto rejeita métricas de aproximação probabilística ou estatística para formas fechadas da poesia lusófona. Toda a validação da suíte é confrontada verso a verso contra o **Gabarito Canônico** (`tests/corpus/gabarito_canonico.json`), um corpus histórico de 51 poemas auditados (do Trovadorismo ao Modernismo):
+Validation runs verse by verse against the canonical corpus
+(`tests/corpus/gabarito_canonico.json`): **56 poems, 535 verses and 104
+declarative mutations**, from medieval Galician-Portuguese lyric to
+modernism and popular forms (cordel, repente, sonnet variants).
 
-- **Verificação Exata por Verso**: Cada verso possui o número exato de sílabas métricas canônicas (*Contagem de Castilho* até a última tônica).
-- **Tratamento Fonológico de Clíticos**: Contrações átonas indivisíveis (`ao`, `aos`, `pro`, `pros`, `pra`, `pras`) e fusão de cadeias de clíticos contíguos (`Transforma-se o amador` $\to$ `se_o_a`).
-- **Sinérese Pós-Tônica Canônica**: Encontros vocálicos após acento gráfico (`etéreo`, `mágoa`, `glória`, `níveo`) tratados como ditongos crescentes por padrão métrico.
-- **Formas Poéticas Canônicas**: Diagnóstico e inferência de Sonetos Petrarquianos e Shakespearianos, Oitavas Camonianas, Décimas Espinelas, Haicais e Redondilhas.
-- **Rimas Ricas e Pobres**: Classificação morfológica e esquemas rimáticos estritos (ABBA, CDCD, etc.).
+The corpus test is a ratchet, not an approximation metric:
 
-## 📋 Conformidade GOST
+- Every verse must match its audited metric count (Castilho counting, up to
+  the final tonic syllable), except the deviations recorded in
+  `tests/corpus/known_deviations.json`.
+- The comparison is exact set equality: a new deviation fails CI, and fixing
+  a known deviation without removing its allowlist entry also fails. The
+  allowlist may only shrink.
+- The expected poetic form is asserted by name, with known form mismatches
+  recorded in the same allowlist.
+- Current state: 32/56 poems scan at 100% and 487/535 verses are exact; the
+  remaining 48 deviations are the allowlist.
 
-Este projeto adota a norma **[GOST](https://gambi.2lp.in/lumen/gost)** com o perfil transfeminista **[Lilya](https://lilya.2lp.in) 2.2.0** (software livre, autônomo e transfeminista, mantido por [lumen.pink](https://lumen.pink)).
-- **Versão GOST:** `3.0`
-- **Linguagens declaradas:** `rust,shell`
-- **Licença:** `Apache-2.0`
+The former `golden_50.json` corpus was removed: it duplicated a 51-poem
+subset of the canonical corpus with weaker assertions, so it validated
+nothing the ratchet does not.
 
-## 🚀 Como Iniciar
+Corpus licensing (which poems are public domain, which were removed and
+why, and which fixtures still need provenance confirmation) is recorded in
+[docs/corpus-licensing.md](docs/corpus-licensing.md). This corpus is the
+source of truth; the `lirica` site copy (`site/gabarito.json`) must be
+re-synced whenever it changes.
+
+## Default configuration
+
+The API defaults match the configuration validated by the corpus:
+`elidir_pontuacao = true` (punctuation does not block sinalefa),
+`dierese_crescente = false`, and Castilho counting on. This applies to
+`escandir_verso`, `PoemaConfig::default()` and therefore the CLI. Pass
+explicit options (`escandir_verso_com_opcoes`, `%%` directives) to opt out.
+
+## Features
+
+- Phonological treatment of clitics: indivisible atonic contractions (`ao`,
+  `aos`, `pro`, `pros`, `pra`, `pras`) and fusion of contiguous clitic
+  chains (`Transforma-se o amador` becomes `se_o_a`).
+- Canonical post-tonic syneresis: vowel clusters after a graphic accent
+  (`etéreo`, `mágoa`, `glória`, `níveo`) treated as rising diphthongs.
+- Poetic form diagnosis: Petrarchan and Shakespearean sonnets, Camonian
+  octaves, décima espinela, haiku and redondilhas.
+- Rich and poor rhyme classification with epistemic grades and audit
+  trails, plus strict rhyme schemes (ABBA, CDCD, and so on).
+
+## GOST compliance
+
+This project follows the [GOST](https://gambi.2lp.in/lumen/gost) standard
+with the transfeminist [Lilya](https://lilya.2lp.in) 2.2.0 profile (free,
+autonomous and transfeminist software, maintained by
+[lumen.pink](https://lumen.pink)).
+
+- GOST version: `3.0`
+- Declared languages: `rust,shell`
+- License: `Apache-2.0`
+
+## Getting started
 
 ```bash
-# Clonar o repositório
 git clone https://codeberg.org/lumenpink/joaju-lirica.git
 cd joaju-lirica
 
-# Executar a suíte de testes com o Gabarito Canônico
-cargo test --test gabarito_canonico_tests
+# Run the full test suite, including the canonical corpus ratchet
+cargo test
 
-# Verificar conformidade estrita Gosplan
+# Strict Gosplan conformance check
 cccp check --strict
 ```
 
-## 📄 Licença
+## License
 
-Distribuído sob a licença [Apache-2.0](./LICENSE).
+Distributed under the [Apache-2.0](./LICENSE) license. Corpus poems keep
+their own status; see [docs/corpus-licensing.md](docs/corpus-licensing.md).

@@ -38,7 +38,8 @@ pub struct PoemaConfig {
     pub autor: Option<String>,
     /// Target meter expected (e.g. "decassilabo").
     pub metro_alvo: Option<String>,
-    /// Whether punctuation creates a cesura that blocks elision (default: false).
+    /// Whether punctuation is elided instead of blocking sinalefa as a
+    /// cesura (default: true, matching the canonical corpus configuration).
     pub elidir_pontuacao: bool,
     /// Whether rising diphthongs are treated as hiatuses (default: false).
     pub dierese_crescente: bool,
@@ -56,7 +57,7 @@ impl Default for PoemaConfig {
             titulo: None,
             autor: None,
             metro_alvo: None,
-            elidir_pontuacao: false,
+            elidir_pontuacao: true,
             dierese_crescente: false,
             contagem_castilho: true,
             analisar_rima: true,
