@@ -46,52 +46,53 @@ pub struct EscansaoVerso {
 }
 
 #[derive(Debug, Clone)]
-struct SilabaBruta {
-    texto: String,
-    span: Range<usize>,
-    tonica: bool,
-    fim_de_palavra: bool,
+pub(crate) struct SilabaBruta {
+    pub(crate) texto: String,
+    pub(crate) span: Range<usize>,
+    pub(crate) tonica: bool,
+    pub(crate) fim_de_palavra: bool,
     /// Atonic clitic/article/conjunction syllable: a whole unstressed
     /// monosyllable (`a`, `o`, `e`, `um`, `se`) or an enclitic pronoun
     /// segment (`toca-a`, `transforma-se`). These are the bridges of
     /// three-vowel elision chains and the only syllables that fuse after
     /// a tonic vowel.
-    eh_clitico_atono: bool,
+    pub(crate) eh_clitico_atono: bool,
     /// The tonic copula `é`, the one tonic bridge allowed in a
     /// three-vowel chain (`poeta‿é‿um`, `afaga‿é‿a`).
-    eh_copula_e: bool,
+    pub(crate) eh_copula_e: bool,
     /// The syllable's word belongs to a closed function class
     /// (see `phonotactics::is_function_word`).
-    palavra_funcao: bool,
+    pub(crate) palavra_funcao: bool,
     /// The syllable's word is an atonic preposition (`para`, `de`, `em`).
-    palavra_preposicao: bool,
+    pub(crate) palavra_preposicao: bool,
     /// Hyphen boundary right after this syllable involving a clitic
     /// segment (`toca-|a`, `contentar-|me|-ei`): vowel contact across it
     /// fuses like a word boundary.
-    fronteira_clitica: bool,
+    pub(crate) fronteira_clitica: bool,
     /// Unaccented tonic monosyllable (`si`, `vi`): the one tonic head
     /// that still fuses into an atonic clitic or article.
-    eh_monossilabo_sem_acento: bool,
+    pub(crate) eh_monossilabo_sem_acento: bool,
     /// Clitic pronoun head (`se`, `me`, `te`, `lhe`, enclitic segment):
     /// may head a three-vowel chain (`Se‿a‿alguém`).
-    cabeca_clitica_pronominal: bool,
+    pub(crate) cabeca_clitica_pronominal: bool,
     /// The syllable is the conjunction `e`/`ou` as a whole word.
-    eh_conjuncao_e: bool,
+    pub(crate) eh_conjuncao_e: bool,
     /// The syllable's word is `ele`/`ela`/`eles`/`elas`, whose tonic
     /// initial vowel keeps hiatus at the end of a three-vowel chain
     /// (`servia | a ela`).
-    palavra_ela: bool,
-    bloqueia_sinalefa: bool,
-    forcar_sinalefa_proxima: bool,
+    pub(crate) palavra_ela: bool,
+    pub(crate) bloqueia_sinalefa: bool,
+    pub(crate) forcar_sinalefa_proxima: bool,
 }
 
-/// Scans a single line/verse with full custom options.
-pub fn escandir_verso_com_opcoes(
+/// Tokenizes a verse line into raw (pre-elision) syllables with the
+/// boundary metadata the sinalefa rules and the alternative-scansion
+/// generator (issue #30) decide on.
+pub(crate) fn coletar_silabas_brutas(
     linha: &str,
     elidir_pontuacao: bool,
     dierese_crescente: bool,
-    contagem_castilho: bool,
-) -> EscansaoVerso {
+) -> Vec<SilabaBruta> {
     let mut silabas_brutas: Vec<SilabaBruta> = Vec::new();
     let n = linha.len();
     let mut i = 0;
@@ -257,17 +258,20 @@ pub fn escandir_verso_com_opcoes(
         i = j;
     }
 
-    // Sinalefa / Elision pass (issue #34 rule; see `pode_fundir_binario`
-    // and `pode_fundir_terciario` for the audited decision tree).
-    let mut silabas_poeticas: Vec<SilabaPoetica> = Vec::new();
-    // Word-boundary flag per poetic syllable, kept aside for meter
-    // classification (the Alexandrine caesura needs it) without widening
-    // the public syllable struct.
-    let mut fins_de_palavra: Vec<bool> = Vec::new();
+    silabas_brutas
+}
+
+/// Default sinalefa grouping (issue #34 rule; see `pode_fundir_binario`
+/// and `pode_fundir_terciario` for the audited decision tree): entry `i`
+/// is true when raw syllables `i` and `i + 1` fuse into one poetic
+/// syllable in the default reading. Alternative scansions (issue #30)
+/// are deviations from exactly this grouping, so the default reading is
+/// cost 0 by construction and can never be inverted by a cost table.
+pub(crate) fn agrupamento_padrao(silabas_brutas: &[SilabaBruta]) -> Vec<bool> {
+    let mut fundidas = vec![false; silabas_brutas.len().saturating_sub(1)];
     let mut idx = 0;
     while idx < silabas_brutas.len() {
         let inicio = &silabas_brutas[idx];
-        let mut atual = inicio.clone();
         let mut consumidas = 1usize;
 
         // Binary fusion, then at most one tertiary link (a chain fuses at
@@ -286,6 +290,35 @@ pub fn escandir_verso_com_opcoes(
             if !pode {
                 break;
             }
+            fundidas[idx + consumidas - 1] = true;
+            consumidas += 1;
+        }
+        idx += consumidas;
+    }
+    fundidas
+}
+
+/// Scans a single line/verse with full custom options.
+pub fn escandir_verso_com_opcoes(
+    linha: &str,
+    elidir_pontuacao: bool,
+    dierese_crescente: bool,
+    contagem_castilho: bool,
+) -> EscansaoVerso {
+    let silabas_brutas = coletar_silabas_brutas(linha, elidir_pontuacao, dierese_crescente);
+    let fundidas = agrupamento_padrao(&silabas_brutas);
+
+    let mut silabas_poeticas: Vec<SilabaPoetica> = Vec::new();
+    // Word-boundary flag per poetic syllable, kept aside for meter
+    // classification (the Alexandrine caesura needs it) without widening
+    // the public syllable struct.
+    let mut fins_de_palavra: Vec<bool> = Vec::new();
+    let mut idx = 0;
+    while idx < silabas_brutas.len() {
+        let mut atual = silabas_brutas[idx].clone();
+        let mut consumidas = 1usize;
+        while idx + consumidas < silabas_brutas.len() && fundidas[idx + consumidas - 1] {
+            let prox = &silabas_brutas[idx + consumidas];
             atual.texto = format!("{}_{}", atual.texto, prox.texto);
             atual.span = atual.span.start..prox.span.end;
             atual.tonica = atual.tonica || prox.tonica;
@@ -305,7 +338,18 @@ pub fn escandir_verso_com_opcoes(
         });
     }
 
-    // Metric numbering pass (Castilho rule or full count)
+    finalizar_escansao(silabas_poeticas, fins_de_palavra, contagem_castilho)
+}
+
+/// Metric numbering (Castilho rule or full count), tonic scheme and
+/// meter classification for an already-grouped poetic syllable list.
+/// Shared by the default scansion and by alternative candidates
+/// (issue #30), so both number and classify identically.
+pub(crate) fn finalizar_escansao(
+    mut silabas_poeticas: Vec<SilabaPoetica>,
+    fins_de_palavra: Vec<bool>,
+    contagem_castilho: bool,
+) -> EscansaoVerso {
     let mut esquema_tonico = Vec::new();
     let mut total_metricas = 0;
 
@@ -404,7 +448,7 @@ fn segment_index_per_syllable(
 /// Whether a syllable ends in a vowel that can fuse across a boundary.
 /// Falling diphthongs (`-eu`, `-ei`, `-ou`, `-ão`, `-õe`) close with a
 /// glide in coda and keep hiatus (`meu amor` scans `meu | a-mor`).
-fn termina_em_vogal_fusivel(texto: &str) -> bool {
+pub(crate) fn termina_em_vogal_fusivel(texto: &str) -> bool {
     let mut chars = texto.chars().rev();
     let Some(ult) = chars.next() else {
         return false;
@@ -421,7 +465,7 @@ fn termina_em_vogal_fusivel(texto: &str) -> bool {
 }
 
 /// Whether a syllable starts with a vowel sound (`h` + vowel counts).
-fn comeca_com_som_vocalico(texto: &str) -> bool {
+pub(crate) fn comeca_com_som_vocalico(texto: &str) -> bool {
     let mut chars = texto.chars();
     match (chars.next(), chars.next()) {
         (Some(c), _) if is_vowel(c) => true,

@@ -230,7 +230,7 @@ fn contract_schema_1_1_per_stanza_and_assonant_fields() {
     let texto = "canta na mesa\nsopra o vento\ncanta a beleza\ncalma o tempo\n\n\
                  tanto amor\nminha avó\ntanta dor\nmeu avô";
     let analise = analisar(texto, &AnaliseConfig::default()).unwrap();
-    assert_eq!(analise.schema_version, "1.1");
+    assert_eq!(analise.schema_version, "1.2");
     // Overall scheme keeps its semantics: labels continuous across
     // stanzas (mesa/beleza A, vento B, tempo C, amor/dor D, avó E, avô F).
     assert_eq!(analise.esquema_rima.as_deref(), Some("ABACDEDF"));

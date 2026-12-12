@@ -5,6 +5,7 @@
 
 #![warn(missing_docs)]
 
+pub mod alternatives;
 pub mod block;
 pub mod caesura;
 pub mod classifier;
@@ -16,6 +17,11 @@ pub mod scansion;
 pub mod syllabary;
 pub mod tonic;
 
+pub use alternatives::{
+    atinge_metro_alvo, eh_ambigua, gerar_candidatas, interpretar_metro_alvo, metro_dominante,
+    selecionar_por_metro_alvo, CandidataEscansao, MetroAlvo, OperacaoEscansao,
+    LIMIAR_CUSTO_AMBIGUIDADE, MAX_ALTERNATIVAS_EXPOSTAS, MAX_OPERACOES_POR_CANDIDATA,
+};
 pub use block::{
     parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError, ModoSaida, Poema,
     PoemaConfig,
@@ -126,6 +132,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod contract;
 #[cfg(feature = "serde")]
 pub use contract::{
-    analisar, analisar_entrada, analisar_json, Analise, AnaliseConfig, AnaliseError, AnaliseInput,
-    OverrideVerso, SCHEMA_VERSION,
+    analisar, analisar_entrada, analisar_json, AlternativaAnalise, Analise, AnaliseConfig,
+    AnaliseError, AnaliseInput, OperacaoAnalise, OverrideVerso, SelecaoAnalise, SCHEMA_VERSION,
 };
