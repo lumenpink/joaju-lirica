@@ -31,8 +31,10 @@ pub use poetic_form::{
     avaliar_forma_poetica, avaliar_forma_poetica_expandida, codigo_forma, DiagnosticoForma,
 };
 pub use rhyme::{
-    analisar_esquema_rimas, avaliar_qualidade_rimas, extrair_terminacao_rima, InfoAvaliacaoRima,
-    InfoRima,
+    analisar_esquema_rimas, analisar_esquemas_por_estrofe, aplicar_esquemas_rima,
+    avaliar_qualidade_rimas, chave_assonante, extrair_terminacao_assonante,
+    extrair_terminacao_rima, mesma_palavra, mesma_raiz_provavel, relacao_rima, rotulo_esquema,
+    EsquemaEstrofe, InfoAvaliacaoRima, InfoRima, RelacaoRima, MARCADOR_SEM_TERMINACAO,
 };
 pub use scansion::{escandir_verso, escandir_verso_com_opcoes, EscansaoVerso, SilabaPoetica};
 pub use syllabary::separar_silabas_com_spans;
@@ -77,18 +79,12 @@ pub fn escandir_poema(
         stanza_lines.push(current_stanza);
     }
 
-    let esquema_rima = if analisar_rima && !linhas.is_empty() {
-        let (info_rimas, esquema) = analisar_esquema_rimas(&linhas);
-        for (v, rima_opt) in versos.iter_mut().zip(info_rimas) {
-            if let Some(r) = rima_opt {
-                v.rima = Some(r.letra);
-                v.rima_terminacao = Some(r.terminacao);
-            }
-        }
-        esquema
-    } else {
-        None
-    };
+    let (esquema_rima, esquema_rima_por_estrofe, esquema_assonante_por_estrofe) =
+        if analisar_rima && !linhas.is_empty() {
+            aplicar_esquemas_rima(&mut versos, &linhas, &stanza_lines)
+        } else {
+            (None, Vec::new(), Vec::new())
+        };
 
     let mut estrofes = Vec::new();
     let mut offset = 0;
@@ -100,6 +96,8 @@ pub fn escandir_poema(
             indice: i,
             versos: s_versos,
             linhas_originais: s_lines.clone(),
+            esquema_rima: esquema_rima_por_estrofe.get(i).cloned(),
+            esquema_assonante: esquema_assonante_por_estrofe.get(i).cloned(),
         });
     }
 
@@ -114,6 +112,8 @@ pub fn escandir_poema(
         linhas_originais: linhas,
         estrofes,
         esquema_rima,
+        esquema_rima_por_estrofe,
+        esquema_assonante_por_estrofe,
         rimas_classificadas,
     }
 }

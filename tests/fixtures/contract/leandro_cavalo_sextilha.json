@@ -9,9 +9,17 @@
     "metro_alvo": null
   },
   "engine_version": "<engine_version>",
+  "esquema_assonante_por_estrofe": [
+    "ABCBDB"
+  ],
   "esquema_rima": "ABCBDB",
+  "esquema_rima_por_estrofe": [
+    "ABCBDB"
+  ],
   "estrofes": [
     {
+      "esquema_assonante": "ABCBDB",
+      "esquema_rima": "ABCBDB",
       "indice": 0,
       "versos": [
         1,
@@ -103,7 +111,7 @@
       }
     ]
   },
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "titulo": null,
   "versos": [
     {
@@ -119,7 +127,9 @@
       "override_aplicado": false,
       "rima": {
         "letra": "A",
-        "terminacao": "-e"
+        "letra_assonante": "A",
+        "letra_estrofe": "A",
+        "terminacao": "-é"
       },
       "silabas": [
         {
@@ -223,6 +233,8 @@
       "override_aplicado": false,
       "rima": {
         "letra": "B",
+        "letra_assonante": "B",
+        "letra_estrofe": "B",
         "terminacao": "-ia"
       },
       "silabas": [
@@ -327,7 +339,9 @@
       "override_aplicado": false,
       "rima": {
         "letra": "C",
-        "terminacao": "-oso"
+        "letra_assonante": "C",
+        "letra_estrofe": "C",
+        "terminacao": "-ozo"
       },
       "silabas": [
         {
@@ -432,6 +446,8 @@
       "override_aplicado": false,
       "rima": {
         "letra": "B",
+        "letra_assonante": "B",
+        "letra_estrofe": "B",
         "terminacao": "-ia"
       },
       "silabas": [
@@ -536,6 +552,8 @@
       "override_aplicado": false,
       "rima": {
         "letra": "D",
+        "letra_assonante": "D",
+        "letra_estrofe": "D",
         "terminacao": "-ir"
       },
       "silabas": [
@@ -630,6 +648,8 @@
       "override_aplicado": false,
       "rima": {
         "letra": "B",
+        "letra_assonante": "B",
+        "letra_estrofe": "B",
         "terminacao": "-ia"
       },
       "silabas": [

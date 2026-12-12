@@ -355,6 +355,10 @@ fn test_classificacao_rimas_gabarito_canonico() {
     let mut total_provaveis_pobres = 0;
     let mut total_provaveis_ricas = 0;
     let mut total_indeterminadas = 0;
+    let mut total_identicas = 0;
+    let mut total_mesma_raiz = 0;
+    let mut total_toantes = 0;
+    let mut total_sem_rima = 0;
     let mut total_cliches = 0;
 
     for poema in &gabarito {
@@ -379,6 +383,10 @@ fn test_classificacao_rimas_gabarito_canonico() {
                     joaju_lirica::morphology::QualidadeRima::Indeterminada { .. } => {
                         total_indeterminadas += 1;
                     }
+                    joaju_lirica::morphology::QualidadeRima::Identica => total_identicas += 1,
+                    joaju_lirica::morphology::QualidadeRima::MesmaRaiz => total_mesma_raiz += 1,
+                    joaju_lirica::morphology::QualidadeRima::Toante => total_toantes += 1,
+                    joaju_lirica::morphology::QualidadeRima::SemRima => total_sem_rima += 1,
                 }
             }
         }
@@ -410,6 +418,14 @@ fn test_classificacao_rimas_gabarito_canonico() {
     );
     assert!(total_ricas > 0, "Deve haver rimas ricas identificadas");
     assert!(total_pobres > 0, "Deve haver rimas pobres identificadas");
+    // Pairs are generated from consonant scheme groups, so the #29
+    // gate must never classify one as toante or sem_rima.
+    assert_eq!(
+        total_toantes, 0,
+        "pares do esquema consoante não são toantes"
+    );
+    assert_eq!(total_sem_rima, 0, "pares do esquema consoante rimam");
+    let _ = (total_identicas, total_mesma_raiz);
     assert!(
         total_indeterminadas < total_pares,
         "Rimas indeterminadas ({}) devem ser minoria perante o total ({})",
