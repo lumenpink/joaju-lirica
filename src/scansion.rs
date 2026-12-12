@@ -58,9 +58,6 @@ struct SilabaBruta {
     /// The syllable's word belongs to a closed function class
     /// (see `phonotactics::is_function_word`).
     palavra_funcao: bool,
-    /// The syllable's word bears a tonic syllable somewhere (false for
-    /// atonic function words such as `para` and `como`).
-    palavra_tem_tonica: bool,
     /// The syllable's word is an atonic preposition (`para`, `de`, `em`).
     palavra_preposicao: bool,
     /// Hyphen boundary right after this syllable involving a clitic
@@ -230,7 +227,6 @@ pub fn escandir_verso_com_opcoes(
                     eh_clitico_atono,
                     eh_copula_e,
                     palavra_funcao,
-                    palavra_tem_tonica: idx_tonica.is_some(),
                     palavra_preposicao: is_atonic_preposition(&palavra_sem_marcas),
                     eh_monossilabo_sem_acento: total_sils == 1
                         && !palavra_limpa.chars().any(is_acute_or_circumflex),
