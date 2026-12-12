@@ -117,7 +117,7 @@ fn test_gabarito_canonico_verso_a_verso() {
         }
     }
 
-    assert_eq!(total_verses, 607, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
+    assert_eq!(total_verses, 628, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
     println!(
         "canonical corpus: {}/{} poems at 100%, {}/{} verses exact, {} known deviations",
         perfect_poems,
@@ -435,9 +435,9 @@ fn test_expansao_regional_e_fonotatica_gabarito() {
         serde_json::from_str(json_data).expect("Deve desserializar gabarito_canonico.json");
 
     let ids_obrigatorios = [
-        "galope_beira_mar_calunga",
+        "bilac_musica_brasileira",
         "augusto_anjos_vencido",
-        "cruz_sousa_carceres",
+        "cruz_sousa_sideracoes",
         "sentinelas_fonotaticos_fronteira",
     ];
 
