@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 
 pub mod block;
+pub mod caesura;
 pub mod classifier;
 pub mod morphology;
 pub mod phonotactics;
@@ -21,11 +22,14 @@ pub use block::{
 };
 pub use classifier::{classificar_ritmo, classificar_ritmo_com_fronteiras, icone_metro};
 pub use morphology::{
-    avaliar_par_rima, classificar_rimas_poema, extrair_token_rimante, EstrofeRimas,
-    IndeterminadoMotivo, JustificativaAuditoria, ParRimaAvaliado, PosMask, QualidadeRima,
-    RelatorioRimasPoema, TokenRimante,
+    avaliar_par_conservador, avaliar_par_rima, classificar_rimas_poema, extrair_token_rimante,
+    refinar_token_terminal, EstrofeRimas, IndeterminadoMotivo, JustificativaAuditoria,
+    ParRimaAvaliado, PosMask, QualidadeRima, RelatorioRimasPoema, ResultadoAvaliacaoConservadora,
+    TokenRefinado, TokenRimante,
 };
-pub use poetic_form::{avaliar_forma_poetica, DiagnosticoForma};
+pub use poetic_form::{
+    avaliar_forma_poetica, avaliar_forma_poetica_expandida, codigo_forma, DiagnosticoForma,
+};
 pub use rhyme::{
     analisar_esquema_rimas, avaliar_qualidade_rimas, extrair_terminacao_rima, InfoAvaliacaoRima,
     InfoRima,
@@ -116,3 +120,12 @@ pub fn escandir_poema(
 
 /// Module version identifier.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Versioned JSON contract (issue #28); see `docs/json-contract.md`.
+#[cfg(feature = "serde")]
+pub mod contract;
+#[cfg(feature = "serde")]
+pub use contract::{
+    analisar, analisar_entrada, analisar_json, Analise, AnaliseConfig, AnaliseError, AnaliseInput,
+    OverrideVerso, SCHEMA_VERSION,
+};

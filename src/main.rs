@@ -48,9 +48,31 @@ fn main() {
         match parse_lirica_block(&input) {
             Ok((config, poema)) => {
                 if cli.json || config.modo_saida == ModoSaida::Json {
-                    let json_out = serde_json::to_string_pretty(&poema)
-                        .expect("Failed to serialize poem to JSON");
-                    println!("{}", json_out);
+                    // Versioned JSON contract (docs/json-contract.md).
+                    let entrada = joaju_lirica::AnaliseInput {
+                        texto: input.clone(),
+                        titulo: config.titulo.clone(),
+                        autor: config.autor.clone(),
+                        config: joaju_lirica::AnaliseConfig {
+                            elidir_pontuacao: config.elidir_pontuacao,
+                            dierese_crescente: config.dierese_crescente,
+                            contagem_castilho: config.contagem_castilho,
+                            analisar_rima: config.analisar_rima,
+                            metro_alvo: config.metro_alvo.clone(),
+                        },
+                        overrides: Vec::new(),
+                    };
+                    match joaju_lirica::analisar_entrada(&entrada) {
+                        Ok(analise) => println!(
+                            "{}",
+                            serde_json::to_string_pretty(&analise)
+                                .expect("Failed to serialize analysis to JSON")
+                        ),
+                        Err(e) => {
+                            eprintln!("Error: {e}");
+                            std::process::exit(1);
+                        }
+                    }
                 } else if cli.typst || config.modo_saida == ModoSaida::Typst {
                     print!("{}", render_typst(&config, &poema));
                 } else {
@@ -66,9 +88,7 @@ fn main() {
         // Single verse line
         let escansao = escandir_verso(trimmed);
         if cli.json {
-            let json_out = serde_json::to_string_pretty(&escansao)
-                .expect("Failed to serialize scansion to JSON");
-            println!("{}", json_out);
+            println!("{}", joaju_lirica::analisar_json(trimmed));
         } else {
             let partes: Vec<String> = escansao
                 .silabas
