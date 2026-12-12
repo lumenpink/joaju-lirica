@@ -36,7 +36,10 @@ pub struct PoemaConfig {
     pub titulo: Option<String>,
     /// Poem author.
     pub autor: Option<String>,
-    /// Target meter expected (e.g. "decassilabo").
+    /// Target meter expected (e.g. "decassilabo"). When it parses as
+    /// a known meter, each verse's reading is the lowest-cost
+    /// alternative reaching it (issue #30); unknown values keep the
+    /// default reading here and warn on the JSON contract path.
     pub metro_alvo: Option<String>,
     /// Whether punctuation is elided instead of blocking sinalefa as a
     /// cesura (default: true, matching the canonical corpus configuration).
@@ -183,6 +186,34 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
             config.contagem_castilho,
         );
         versos.push(escansao);
+    }
+
+    // Explicit target meter (%% metro=...): select the lowest-cost
+    // alternative reaching it per verse (issue #30). Without a known
+    // target the default reading stands; the stanza-dominant meter
+    // never overrides it here.
+    if let Some(alvo) = config
+        .metro_alvo
+        .as_deref()
+        .and_then(crate::alternatives::interpretar_metro_alvo)
+    {
+        for (linha, verso) in verse_lines.iter().zip(versos.iter_mut()) {
+            let candidatas = crate::alternatives::gerar_candidatas(
+                linha,
+                config.elidir_pontuacao,
+                config.dierese_crescente,
+                config.contagem_castilho,
+            );
+            if let Some(idx) = crate::alternatives::selecionar_por_metro_alvo(&candidatas, &alvo) {
+                if idx != 0 {
+                    let esc = &candidatas[idx].escansao;
+                    verso.silabas = esc.silabas.clone();
+                    verso.total_metricas = esc.total_metricas;
+                    verso.esquema_tonico = esc.esquema_tonico.clone();
+                    verso.classificacao = esc.classificacao.clone();
+                }
+            }
+        }
     }
 
     let (poem_esquema_rima, esquema_rima_por_estrofe, esquema_assonante_por_estrofe) =

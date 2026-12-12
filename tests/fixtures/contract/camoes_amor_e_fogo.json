@@ -253,10 +253,87 @@
       }
     ]
   },
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "titulo": null,
   "versos": [
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "A",
+            "mor",
+            "é",
+            "fo",
+            "go",
+            "que_ar",
+            "de",
+            "sem",
+            "se",
+            "ver"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            3,
+            4,
+            6,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 2,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_antes_tonica",
+              "custo": 2,
+              "descricao": "Dialefa entre 'que' e 'ar': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 6
+            }
+          ],
+          "silabas": [
+            "A",
+            "mor",
+            "é",
+            "fo",
+            "go",
+            "que",
+            "ar",
+            "de",
+            "sem",
+            "se",
+            "ver"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            3,
+            4,
+            7,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         5
       ],
@@ -274,6 +351,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-er"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -388,6 +472,83 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "fe",
+            "ri",
+            "da",
+            "que",
+            "dói",
+            "e",
+            "não",
+            "se",
+            "sen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            6,
+            8,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 5,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_ditongo",
+              "custo": 5,
+              "descricao": "Sinalefa após ditongo entre 'dói' e 'e'",
+              "posicao": 6
+            }
+          ],
+          "silabas": [
+            "É",
+            "fe",
+            "ri",
+            "da",
+            "que",
+            "dói_e",
+            "não",
+            "se",
+            "sen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            6,
+            7,
+            9
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 9
+        }
+      ],
+      "ambiguo": false,
       "cesuras": [
         6
       ],
@@ -405,6 +566,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-ente"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -529,6 +697,79 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "um",
+            "con",
+            "ten",
+            "ta",
+            "men",
+            "to",
+            "des",
+            "con",
+            "ten",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "con",
+            "ten",
+            "ta",
+            "men",
+            "to",
+            "des",
+            "con",
+            "ten",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            5,
+            9
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 9
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         7
       ],
@@ -546,6 +787,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-ente"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -668,6 +916,79 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "dor",
+            "que",
+            "de",
+            "sa",
+            "ti",
+            "na",
+            "sem",
+            "do",
+            "er"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            6,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 4,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinerese_fortes",
+              "custo": 4,
+              "descricao": "Sinérese de 'do' e 'er' num só núcleo",
+              "posicao": 9
+            }
+          ],
+          "silabas": [
+            "É",
+            "dor",
+            "que",
+            "de",
+            "sa",
+            "ti",
+            "na",
+            "sem",
+            "doer"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            6,
+            9
+          ],
+          "total_foneticas": 9,
+          "total_metricas": 9
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         7
       ],
@@ -685,6 +1006,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-er"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -798,6 +1126,83 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "um",
+            "não",
+            "que",
+            "rer",
+            "mais",
+            "que",
+            "bem",
+            "que",
+            "rer"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            6,
+            8,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "não",
+            "que",
+            "rer",
+            "mais",
+            "que",
+            "bem",
+            "que",
+            "rer"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            4,
+            5,
+            7,
+            9
+          ],
+          "total_foneticas": 9,
+          "total_metricas": 9
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         6
       ],
@@ -815,6 +1220,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-er"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -930,6 +1342,346 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo",
+            "icone": "📜",
+            "rotulo": "Decassílabo"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "rio_en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 2,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "ri",
+            "o_en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            11
+          ],
+          "total_foneticas": 12,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "rio_en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            6,
+            9
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 9
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'rio' e 'en': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "rio",
+            "en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            11
+          ],
+          "total_foneticas": 12,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'tre' e 'a': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 10
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "rio_en",
+            "tre",
+            "a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            11
+          ],
+          "total_foneticas": 12,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 5,
+          "escolhida": false,
+          "metro": {
+            "codigo": "decassilabo_martelo",
+            "icone": "🔨",
+            "rotulo": "Decassílabo Martelo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            },
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "ri",
+            "o_en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 5,
+          "escolhida": false,
+          "metro": {
+            "codigo": "dodecassilabo",
+            "icone": "⚜️",
+            "rotulo": "Dodecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'rio' e 'en': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 8
+            },
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "ri",
+            "o",
+            "en",
+            "tre_a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            12
+          ],
+          "total_foneticas": 13,
+          "total_metricas": 12
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 5,
+          "escolhida": false,
+          "metro": {
+            "codigo": "dodecassilabo",
+            "icone": "⚜️",
+            "rotulo": "Dodecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 8
+            },
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'tre' e 'a': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 10
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "an",
+            "dar",
+            "so",
+            "li",
+            "tá",
+            "ri",
+            "o_en",
+            "tre",
+            "a",
+            "gen",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            7,
+            12
+          ],
+          "total_foneticas": 13,
+          "total_metricas": 12
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         4
       ],
@@ -947,6 +1699,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-ente"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1070,6 +1829,42 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "nun",
+            "ca",
+            "con",
+            "ten",
+            "tar",
+            "se",
+            "de",
+            "con",
+            "ten",
+            "te"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        }
+      ],
+      "ambiguo": false,
       "cesuras": [
         7
       ],
@@ -1087,6 +1882,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-ente"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1210,6 +2012,164 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "um",
+            "cui",
+            "dar",
+            "que",
+            "ga",
+            "nha_em",
+            "se",
+            "per",
+            "der"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            6,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "cui",
+            "dar",
+            "que",
+            "ga",
+            "nha_em",
+            "se",
+            "per",
+            "der"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            9
+          ],
+          "total_foneticas": 9,
+          "total_metricas": 9
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'nha' e 'em': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "É",
+            "um",
+            "cui",
+            "dar",
+            "que",
+            "ga",
+            "nha",
+            "em",
+            "se",
+            "per",
+            "der"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            4,
+            6,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 6,
+          "escolhida": false,
+          "metro": {
+            "codigo": "decassilabo",
+            "icone": "📜",
+            "rotulo": "Decassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'É' e 'um': fusão onde a leitura padrão mantém hiato",
+              "posicao": 1
+            },
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'nha' e 'em': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "É_um",
+            "cui",
+            "dar",
+            "que",
+            "ga",
+            "nha",
+            "em",
+            "se",
+            "per",
+            "der"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         4
       ],
@@ -1227,6 +2187,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-er"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1340,6 +2307,43 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "que",
+            "rer",
+            "es",
+            "tar",
+            "pre",
+            "so",
+            "por",
+            "von",
+            "ta",
+            "de"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        }
+      ],
+      "ambiguo": false,
       "cesuras": [
         7
       ],
@@ -1357,6 +2361,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-ade"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1481,6 +2492,83 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "ser",
+            "vir",
+            "a",
+            "quem",
+            "ven",
+            "ce_o",
+            "ven",
+            "ce",
+            "dor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            6,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'ce' e 'o': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "É",
+            "ser",
+            "vir",
+            "a",
+            "quem",
+            "ven",
+            "ce",
+            "o",
+            "ven",
+            "ce",
+            "dor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            3,
+            5,
+            6,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         7
       ],
@@ -1498,6 +2586,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-or"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1612,6 +2707,83 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "É",
+            "ter",
+            "com",
+            "quem",
+            "nos",
+            "ma",
+            "ta",
+            "le",
+            "al",
+            "da",
+            "de"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            4,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinerese_fortes",
+              "custo": 3,
+              "descricao": "Sinérese de 'le' e 'al' num só núcleo",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "É",
+            "ter",
+            "com",
+            "quem",
+            "nos",
+            "ma",
+            "ta",
+            "leal",
+            "da",
+            "de"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            1,
+            2,
+            4,
+            6,
+            9
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 9
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         4
       ],
@@ -1629,6 +2801,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-ade"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1753,6 +2932,41 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "Mas",
+            "co",
+            "mo",
+            "cau",
+            "sar",
+            "po",
+            "de",
+            "seu",
+            "fa",
+            "vor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            5,
+            6,
+            8,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        }
+      ],
+      "ambiguo": false,
       "cesuras": [
         7
       ],
@@ -1770,6 +2984,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-or"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -1883,6 +3104,41 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "Nos",
+            "co",
+            "ra",
+            "ções",
+            "hu",
+            "ma",
+            "nos",
+            "a",
+            "mi",
+            "za",
+            "de"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            4,
+            6,
+            10
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 10
+        }
+      ],
+      "ambiguo": false,
       "cesuras": [
         4
       ],
@@ -1900,6 +3156,13 @@
         "letra_assonante": "B",
         "letra_estrofe": "B",
         "terminacao": "-ade"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {
@@ -2022,6 +3285,344 @@
       "total_metricas": 10
     },
     {
+      "alternativas": [
+        {
+          "atinge_metro_alvo": null,
+          "custo": 0,
+          "escolhida": true,
+          "metro": {
+            "codigo": "decassilabo_heroico",
+            "icone": "⚔️",
+            "rotulo": "Decassílabo Heroico"
+          },
+          "operacoes": [],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio_a",
+            "si_é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            6,
+            8,
+            10
+          ],
+          "total_foneticas": 10,
+          "total_metricas": 10
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 1,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_apos_tonica",
+              "custo": 1,
+              "descricao": "Dialefa entre 'si' e 'é': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio_a",
+            "si",
+            "é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            6,
+            7,
+            9,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 2,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 5
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "ri",
+            "o_a",
+            "si_é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            7,
+            9,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'rio' e 'a': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 5
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio",
+            "a",
+            "si_é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            7,
+            9,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "eneassilabo",
+            "icone": "🌊",
+            "rotulo": "Eneassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "sinalefa_apos_tonica_clitico",
+              "custo": 3,
+              "descricao": "Sinalefa entre 'é' e 'o': fusão onde a leitura padrão mantém hiato",
+              "posicao": 8
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio_a",
+            "si_é_o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            6,
+            7,
+            9
+          ],
+          "total_foneticas": 9,
+          "total_metricas": 9
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "hendecassilabo",
+            "icone": "🕊️",
+            "rotulo": "Hendecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'mo' e 'A': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 11
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio_a",
+            "si_é",
+            "o",
+            "mes",
+            "mo",
+            "A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            6,
+            8,
+            11
+          ],
+          "total_foneticas": 11,
+          "total_metricas": 11
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 3,
+          "escolhida": false,
+          "metro": {
+            "codigo": "dodecassilabo",
+            "icone": "⚜️",
+            "rotulo": "Dodecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dierese_crescente",
+              "custo": 2,
+              "descricao": "Diérese do ditongo crescente em 'rio': 'ri' e 'o' em núcleos separados",
+              "posicao": 5
+            },
+            {
+              "codigo": "dialefa_apos_tonica",
+              "custo": 1,
+              "descricao": "Dialefa entre 'si' e 'é': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "ri",
+            "o_a",
+            "si",
+            "é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            7,
+            8,
+            10,
+            12
+          ],
+          "total_foneticas": 12,
+          "total_metricas": 12
+        },
+        {
+          "atinge_metro_alvo": null,
+          "custo": 4,
+          "escolhida": false,
+          "metro": {
+            "codigo": "dodecassilabo",
+            "icone": "⚜️",
+            "rotulo": "Dodecassílabo"
+          },
+          "operacoes": [
+            {
+              "codigo": "dialefa_atona",
+              "custo": 3,
+              "descricao": "Dialefa entre 'rio' e 'a': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 5
+            },
+            {
+              "codigo": "dialefa_apos_tonica",
+              "custo": 1,
+              "descricao": "Dialefa entre 'si' e 'é': hiato onde a leitura padrão faz sinalefa",
+              "posicao": 7
+            }
+          ],
+          "silabas": [
+            "Se",
+            "tão",
+            "con",
+            "trá",
+            "rio",
+            "a",
+            "si",
+            "é",
+            "o",
+            "mes",
+            "mo_A",
+            "mor"
+          ],
+          "sugerida_por_dominante": false,
+          "tonicas": [
+            2,
+            4,
+            7,
+            8,
+            10,
+            12
+          ],
+          "total_foneticas": 12,
+          "total_metricas": 12
+        }
+      ],
+      "ambiguo": true,
       "cesuras": [
         5
       ],
@@ -2039,6 +3640,13 @@
         "letra_assonante": "A",
         "letra_estrofe": "A",
         "terminacao": "-or"
+      },
+      "selecao": {
+        "alvo_atingido": null,
+        "metro_alvo": null,
+        "metro_dominante_estrofe": 10,
+        "motivo": "padrao",
+        "total_alvo": null
       },
       "silabas": [
         {

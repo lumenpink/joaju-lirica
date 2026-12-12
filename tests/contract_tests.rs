@@ -57,7 +57,7 @@ fn assert_golden(nome: &str, analise: &joaju_lirica::Analise) {
 #[test]
 fn golden_camoes_soneto() {
     let analise = analisar(CAMOES, &AnaliseConfig::default()).unwrap();
-    assert_eq!(analise.schema_version, "1.1");
+    assert_eq!(analise.schema_version, "1.2");
     assert_eq!(analise.versos.len(), 14);
     assert_eq!(analise.estrofes.len(), 4);
     assert_eq!(analise.forma.as_ref().unwrap().codigo, "soneto_italiano");
@@ -110,7 +110,7 @@ fn json_valido_estavel_e_com_proveniencia() {
     let saida2 = analisar_json(&entrada);
     assert_eq!(saida1, saida2, "field order/output must be deterministic");
     let valor: serde_json::Value = serde_json::from_str(&saida1).unwrap();
-    assert_eq!(valor["schema_version"], "1.1");
+    assert_eq!(valor["schema_version"], "1.2");
     assert_eq!(valor["engine_version"], joaju_lirica::VERSION);
     assert_eq!(valor["config"]["elidir_pontuacao"], true);
     assert_eq!(valor["config"]["contagem_castilho"], true);

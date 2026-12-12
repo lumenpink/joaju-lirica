@@ -16,6 +16,10 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::alternatives::{
+    eh_ambigua, gerar_candidatas, interpretar_metro_alvo, metro_dominante,
+    selecionar_por_metro_alvo, CandidataEscansao, MAX_ALTERNATIVAS_EXPOSTAS,
+};
 use crate::block::Poema;
 use crate::caesura::detectar_cesuras;
 use crate::classifier::{classificar_ritmo_com_fronteiras, codigo_metro, icone_metro};
@@ -29,8 +33,11 @@ use crate::rhyme::avaliar_qualidade_rimas;
 /// bump; removing a field or changing its semantics is a major bump.
 /// 1.1 (issue #29) adds per-stanza and assonant schemes and the
 /// explicit rhyme-quality codes; `esquema_rima` keeps its overall-poem
-/// semantics.
-pub const SCHEMA_VERSION: &str = "1.1";
+/// semantics. 1.2 (issue #30) adds per-verse alternative scansions
+/// with phonological cost, the ambiguity flag and the selection
+/// record; without `metro_alvo` the chosen reading is exactly the
+/// pre-1.2 default, so no existing field changes semantics.
+pub const SCHEMA_VERSION: &str = "1.2";
 
 /// Analysis options (replaces positional booleans). All fields default
 /// to the canonical corpus configuration.
@@ -46,8 +53,12 @@ pub struct AnaliseConfig {
     pub contagem_castilho: bool,
     /// Analyze end rhymes and rhyme quality (default: true).
     pub analisar_rima: bool,
-    /// Optional target meter code the caller expects (echoed back;
-    /// alternative scansions against it are issue #30).
+    /// Optional target meter the caller expects: a meter code
+    /// (`decassilabo_heroico`, `redondilha_maior`, …) or a bare
+    /// syllable count (`"10"`). When known, the chosen reading of
+    /// each verse is the lowest-cost candidate reaching it (issue
+    /// #30); unknown values warn (`metro_alvo_desconhecido`) and fall
+    /// back to the default reading.
     pub metro_alvo: Option<String>,
 }
 
@@ -198,6 +209,75 @@ pub struct RimaVerso {
     pub letra_assonante: String,
 }
 
+/// One deviation operation behind an alternative scansion (schema
+/// 1.2). Codes and costs are documented in `docs/json-contract.md`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OperacaoAnalise {
+    /// Stable operation code, e.g. `dialefa_cadeia`, `sinerese_fortes`.
+    pub codigo: String,
+    /// Portuguese explanation naming the syllables involved.
+    pub descricao: String,
+    /// 1-based index of the raw syllable where the operation starts.
+    pub posicao: usize,
+    /// Markedness cost of this operation.
+    pub custo: u32,
+}
+
+/// One alternative scansion of a verse (schema 1.2). The list in
+/// [`VersoAnalise::alternativas`] is ordered by cost (the default
+/// reading costs 0 and is always present), capped at 8 by cost plus
+/// the chosen/suggested candidate when it falls outside that window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AlternativaAnalise {
+    /// Metric syllable count of this reading.
+    pub total_metricas: usize,
+    /// Phonetic syllable count of this reading.
+    pub total_foneticas: usize,
+    /// Tonic metric positions, 1-based.
+    pub tonicas: Vec<usize>,
+    /// Meter classification of this reading.
+    pub metro: Option<MetroAnalise>,
+    /// Poetic syllable texts (`que_ar` style joins use `_`).
+    pub silabas: Vec<String>,
+    /// Total markedness cost relative to the default reading.
+    pub custo: u32,
+    /// Deviation operations from the default reading.
+    pub operacoes: Vec<OperacaoAnalise>,
+    /// Whether this is the reading chosen for the verse.
+    pub escolhida: bool,
+    /// Whether this reading reaches `metro_alvo`; null without a
+    /// known target meter.
+    pub atinge_metro_alvo: Option<bool>,
+    /// Whether this reading is the lowest-cost one reaching the
+    /// stanza-dominant meter, suggested (never imposed) when there
+    /// is no explicit target and the default reading differs.
+    pub sugerida_por_dominante: bool,
+}
+
+/// How the chosen reading of a verse was selected (schema 1.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SelecaoAnalise {
+    /// Stable reason code: `padrao` (default reading, no target),
+    /// `metro_alvo` (lowest-cost reading reaching the target),
+    /// `metro_alvo_nao_atingido` (no candidate reaches the target;
+    /// the default reading is kept) or `metro_alvo_desconhecido`
+    /// (unparseable target; the default reading is kept).
+    pub motivo: String,
+    /// Normalized target meter code, when one was given and known.
+    pub metro_alvo: Option<String>,
+    /// Required metric count of the target, when known.
+    pub total_alvo: Option<usize>,
+    /// Whether the chosen reading reaches the target; null without a
+    /// known target.
+    pub alvo_atingido: Option<bool>,
+    /// Stanza-dominant metric count from the default readings, when
+    /// the stanza has one (modal count, at least two verses, no tie).
+    pub metro_dominante_estrofe: Option<usize>,
+}
+
 /// One analyzed verse.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -225,6 +305,15 @@ pub struct VersoAnalise {
     pub rima: Option<RimaVerso>,
     /// Whether a manual override was applied to this verse.
     pub override_aplicado: bool,
+    /// Alternative scansions ordered by phonological cost, including
+    /// the chosen one (schema 1.2).
+    pub alternativas: Vec<AlternativaAnalise>,
+    /// Whether another reading with a different count exists within
+    /// one common license, or the stanza-dominant meter suggests a
+    /// different reading (schema 1.2).
+    pub ambiguo: bool,
+    /// How the chosen reading was selected (schema 1.2).
+    pub selecao: SelecaoAnalise,
 }
 
 /// One stanza.
@@ -375,6 +464,52 @@ pub struct Analise {
     pub avisos: Vec<AvisoAnalise>,
 }
 
+fn metro_analise(rotulo: &str) -> MetroAnalise {
+    MetroAnalise {
+        codigo: codigo_metro(rotulo).to_string(),
+        rotulo: rotulo.to_string(),
+        icone: icone_metro(rotulo).to_string(),
+    }
+}
+
+fn alternativa_analise(
+    candidata: &CandidataEscansao,
+    escolhida: bool,
+    atinge_metro_alvo: Option<bool>,
+    sugerida_por_dominante: bool,
+) -> AlternativaAnalise {
+    AlternativaAnalise {
+        total_metricas: candidata.escansao.total_metricas,
+        total_foneticas: candidata.escansao.silabas.len(),
+        tonicas: candidata.escansao.esquema_tonico.clone(),
+        metro: candidata
+            .escansao
+            .classificacao
+            .as_deref()
+            .map(metro_analise),
+        silabas: candidata
+            .escansao
+            .silabas
+            .iter()
+            .map(|s| s.texto.clone())
+            .collect(),
+        custo: candidata.custo,
+        operacoes: candidata
+            .operacoes
+            .iter()
+            .map(|op| OperacaoAnalise {
+                codigo: op.codigo.clone(),
+                descricao: op.descricao.clone(),
+                posicao: op.posicao,
+                custo: op.custo,
+            })
+            .collect(),
+        escolhida,
+        atinge_metro_alvo,
+        sugerida_por_dominante,
+    }
+}
+
 fn qualidade_analise(q: &QualidadeRima, detalhe: Option<String>) -> QualidadeAnalise {
     let (codigo, grau) = match q {
         QualidadeRima::Pobre => ("pobre", "confirmada"),
@@ -441,6 +576,141 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         }
     }
 
+    // Alternative scansions and target-meter selection (issue #30,
+    // schema 1.2). Without a known `metro_alvo` the chosen reading
+    // is the default (candidate 0, cost 0) exactly as before 1.2;
+    // the stanza-dominant meter only marks a suggestion. With a
+    // known target, the lowest-cost candidate reaching it becomes
+    // the verse reading; when none reaches it, the default is kept
+    // and the selection record says so.
+    let alvo_bruto = cfg.metro_alvo.as_deref();
+    let alvo = alvo_bruto.and_then(interpretar_metro_alvo);
+    if let (Some(bruto), None) = (alvo_bruto, &alvo) {
+        avisos.push(AvisoAnalise {
+            codigo: "metro_alvo_desconhecido".to_string(),
+            mensagem: format!("Metro alvo '{bruto}' não reconhecido; leitura padrão mantida."),
+            verso: None,
+        });
+    }
+    let mut dominante_do_verso: Vec<Option<usize>> = vec![None; poema.versos.len()];
+    {
+        let mut offset = 0usize;
+        for estrofe in &poema.estrofes {
+            let totais: Vec<usize> = estrofe.versos.iter().map(|v| v.total_metricas).collect();
+            let dominante = metro_dominante(&totais);
+            for k in 0..estrofe.versos.len() {
+                dominante_do_verso[offset + k] = dominante;
+            }
+            offset += estrofe.versos.len();
+        }
+    }
+    struct InfoSelecao {
+        alternativas: Vec<AlternativaAnalise>,
+        ambiguo: bool,
+        selecao: SelecaoAnalise,
+    }
+    let mut infos_selecao: Vec<InfoSelecao> = Vec::with_capacity(poema.versos.len());
+    for i in 0..poema.versos.len() {
+        let candidatas = gerar_candidatas(
+            &poema.linhas_originais[i],
+            cfg.elidir_pontuacao,
+            cfg.dierese_crescente,
+            cfg.contagem_castilho,
+        );
+        if candidatas.is_empty() {
+            infos_selecao.push(InfoSelecao {
+                alternativas: Vec::new(),
+                ambiguo: false,
+                selecao: SelecaoAnalise {
+                    motivo: "padrao".to_string(),
+                    metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
+                    total_alvo: alvo.as_ref().map(|a| a.total),
+                    alvo_atingido: None,
+                    metro_dominante_estrofe: dominante_do_verso[i],
+                },
+            });
+            continue;
+        }
+        let (escolhida, motivo, alvo_atingido) = match (&alvo, alvo_bruto) {
+            (Some(alvo), _) => match selecionar_por_metro_alvo(&candidatas, alvo) {
+                Some(idx) => (idx, "metro_alvo", Some(true)),
+                None => (0, "metro_alvo_nao_atingido", Some(false)),
+            },
+            (None, Some(_)) => (0, "metro_alvo_desconhecido", None),
+            (None, None) => (0, "padrao", None),
+        };
+        // Stanza-dominant suggestion: exposed and flagged, never
+        // imposed over the default reading.
+        let sugerida = if alvo.is_none() {
+            dominante_do_verso[i].and_then(|dominante| {
+                if candidatas[0].escansao.total_metricas != dominante {
+                    candidatas
+                        .iter()
+                        .position(|c| c.escansao.total_metricas == dominante)
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        };
+        let ambiguo = eh_ambigua(&candidatas, escolhida) || sugerida.is_some();
+        let mut expostos: Vec<usize> =
+            (0..candidatas.len().min(MAX_ALTERNATIVAS_EXPOSTAS)).collect();
+        if !expostos.contains(&escolhida) {
+            expostos.push(escolhida);
+        }
+        if let Some(sug) = sugerida {
+            if !expostos.contains(&sug) {
+                expostos.push(sug);
+            }
+        }
+        // Keep the exposed list in candidate (cost) order even when
+        // the chosen/suggested candidate came from past the cap.
+        expostos.sort_unstable();
+        let alternativas = expostos
+            .iter()
+            .map(|&idx| {
+                alternativa_analise(
+                    &candidatas[idx],
+                    idx == escolhida,
+                    alvo.as_ref()
+                        .map(|a| crate::alternatives::atinge_metro_alvo(&candidatas[idx], a)),
+                    Some(idx) == sugerida,
+                )
+            })
+            .collect();
+        if escolhida != 0 {
+            let esc = &candidatas[escolhida].escansao;
+            let verso = &mut poema.versos[i];
+            verso.silabas = esc.silabas.clone();
+            verso.total_metricas = esc.total_metricas;
+            verso.esquema_tonico = esc.esquema_tonico.clone();
+            verso.classificacao = esc.classificacao.clone();
+        }
+        infos_selecao.push(InfoSelecao {
+            alternativas,
+            ambiguo,
+            selecao: SelecaoAnalise {
+                motivo: motivo.to_string(),
+                metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
+                total_alvo: alvo.as_ref().map(|a| a.total),
+                alvo_atingido,
+                metro_dominante_estrofe: dominante_do_verso[i],
+            },
+        });
+    }
+    // Keep the stanza copies in sync with any target-selected reading
+    // before form diagnosis reads them.
+    {
+        let mut offset = 0usize;
+        for estrofe in poema.estrofes.iter_mut() {
+            let n = estrofe.versos.len();
+            estrofe.versos = poema.versos[offset..offset + n].to_vec();
+            offset += n;
+        }
+    }
+
     // Apply manual tonic overrides before classification/caesura.
     let mut override_aplicado = vec![false; poema.versos.len()];
     for ov in &input.overrides {
@@ -483,11 +753,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         .enumerate()
         .map(|(i, esc)| {
             let original = poema.linhas_originais[i].clone();
-            let metro = esc.classificacao.as_ref().map(|rotulo| MetroAnalise {
-                codigo: codigo_metro(rotulo).to_string(),
-                rotulo: rotulo.clone(),
-                icone: icone_metro(rotulo).to_string(),
-            });
+            let metro = esc.classificacao.as_deref().map(metro_analise);
             let cesuras = detectar_cesuras(
                 &original,
                 &esc.silabas,
@@ -535,6 +801,9 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                     _ => None,
                 },
                 override_aplicado: override_aplicado[i],
+                alternativas: infos_selecao[i].alternativas.clone(),
+                ambiguo: infos_selecao[i].ambiguo,
+                selecao: infos_selecao[i].selecao.clone(),
             }
         })
         .collect();
