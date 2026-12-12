@@ -46,8 +46,39 @@ struct SilabaBruta {
     span: Range<usize>,
     tonica: bool,
     fim_de_palavra: bool,
-    eh_monossilabo_sem_acento: bool,
+    /// Atonic clitic/article/conjunction syllable: a whole unstressed
+    /// monosyllable (`a`, `o`, `e`, `um`, `se`) or an enclitic pronoun
+    /// segment (`toca-a`, `transforma-se`). These are the bridges of
+    /// three-vowel elision chains and the only syllables that fuse after
+    /// a tonic vowel.
     eh_clitico_atono: bool,
+    /// The tonic copula `é`, the one tonic bridge allowed in a
+    /// three-vowel chain (`poeta‿é‿um`, `afaga‿é‿a`).
+    eh_copula_e: bool,
+    /// The syllable's word belongs to a closed function class
+    /// (see `phonotactics::is_function_word`).
+    palavra_funcao: bool,
+    /// The syllable's word bears a tonic syllable somewhere (false for
+    /// atonic function words such as `para` and `como`).
+    palavra_tem_tonica: bool,
+    /// The syllable's word is an atonic preposition (`para`, `de`, `em`).
+    palavra_preposicao: bool,
+    /// Hyphen boundary right after this syllable involving a clitic
+    /// segment (`toca-|a`, `contentar-|me|-ei`): vowel contact across it
+    /// fuses like a word boundary.
+    fronteira_clitica: bool,
+    /// Unaccented tonic monosyllable (`si`, `vi`): the one tonic head
+    /// that still fuses into an atonic clitic or article.
+    eh_monossilabo_sem_acento: bool,
+    /// Clitic pronoun head (`se`, `me`, `te`, `lhe`, enclitic segment):
+    /// may head a three-vowel chain (`Se‿a‿alguém`).
+    cabeca_clitica_pronominal: bool,
+    /// The syllable is the conjunction `e`/`ou` as a whole word.
+    eh_conjuncao_e: bool,
+    /// The syllable's word is `ele`/`ela`/`eles`/`elas`, whose tonic
+    /// initial vowel keeps hiatus at the end of a three-vowel chain
+    /// (`servia | a ela`).
+    palavra_ela: bool,
     bloqueia_sinalefa: bool,
     forcar_sinalefa_proxima: bool,
 }
@@ -152,8 +183,28 @@ pub fn escandir_verso_com_opcoes(
             let sils = separar_silabas_com_spans(fatia_palavra, inicio_palavra, dierese_crescente);
             let idx_tonica = descobrir_tonica(&sils, &palavra_limpa);
             let total_sils = sils.len();
-            let eh_monossilabo_sem_acento =
-                total_sils == 1 && !palavra_limpa.chars().any(is_acute_or_circumflex);
+            let palavra_sem_marcas: String = palavra_limpa
+                .chars()
+                .filter(|&c| c != '\'' && c != '-' && c != '~')
+                .collect();
+            let palavra_funcao = is_function_word(&palavra_sem_marcas);
+            let eh_copula_e = palavra_sem_marcas.to_lowercase() == "é";
+
+            // Hyphen segments (`toca-a`, `contentar-me-ei`): map each
+            // syllable to its segment so clitic boundaries can fuse like
+            // word boundaries and enclitic pronouns count as bridges.
+            let segmentos: Vec<String> = palavra_limpa
+                .split('-')
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_lowercase())
+                .collect();
+            let segmento_da_silaba = segment_index_per_syllable(&sils, &segmentos);
+            let segmento_eh_clitico = |seg: usize| {
+                seg > 0
+                    && segmentos
+                        .get(seg)
+                        .is_some_and(|s| crate::tonic::CLITIC_SEGMENTS.contains(&s.as_str()))
+            };
 
             for (idx, (texto_sil, span_sil)) in sils.into_iter().enumerate() {
                 let eh_fim = idx + 1 == total_sils;
@@ -161,14 +212,41 @@ pub fn escandir_verso_com_opcoes(
                     .chars()
                     .filter(|&c| c != '\'' && c != '-')
                     .collect();
-                let eh_clitico_atono = is_unstressed_monosyllable(&texto_limpo);
+                let seg = segmento_da_silaba.get(idx).copied().unwrap_or(0);
+                let ultima_do_segmento = segmento_da_silaba
+                    .get(idx + 1)
+                    .is_none_or(|&prox_seg| prox_seg != seg);
+                let eh_clitico_atono = (total_sils == 1
+                    && is_unstressed_monosyllable(&palavra_sem_marcas))
+                    || segmento_eh_clitico(seg);
+                let fronteira_clitica = ultima_do_segmento
+                    && seg + 1 < segmentos.len()
+                    && (segmento_eh_clitico(seg) || segmento_eh_clitico(seg + 1));
                 silabas_brutas.push(SilabaBruta {
                     texto: texto_limpo,
                     span: span_sil,
                     tonica: idx_tonica == Some(idx),
                     fim_de_palavra: eh_fim,
-                    eh_monossilabo_sem_acento,
                     eh_clitico_atono,
+                    eh_copula_e,
+                    palavra_funcao,
+                    palavra_tem_tonica: idx_tonica.is_some(),
+                    palavra_preposicao: is_atonic_preposition(&palavra_sem_marcas),
+                    eh_monossilabo_sem_acento: total_sils == 1
+                        && !palavra_limpa.chars().any(is_acute_or_circumflex),
+                    cabeca_clitica_pronominal: segmento_eh_clitico(seg)
+                        || (total_sils == 1
+                            && matches!(
+                                palavra_sem_marcas.to_lowercase().as_str(),
+                                "se" | "me" | "te" | "lhe" | "lhes" | "vos" | "nos"
+                            )),
+                    eh_conjuncao_e: total_sils == 1
+                        && matches!(palavra_sem_marcas.to_lowercase().as_str(), "e" | "ou"),
+                    palavra_ela: matches!(
+                        palavra_sem_marcas.to_lowercase().as_str(),
+                        "ele" | "ela" | "eles" | "elas"
+                    ),
+                    fronteira_clitica,
                     bloqueia_sinalefa: eh_fim && bloqueia_sinalefa && !forcar_sinalefa,
                     forcar_sinalefa_proxima: eh_fim && forcar_sinalefa,
                 });
@@ -178,7 +256,8 @@ pub fn escandir_verso_com_opcoes(
         i = j;
     }
 
-    // Sinalefa / Elision pass
+    // Sinalefa / Elision pass (issue #34 rule; see `pode_fundir_binario`
+    // and `pode_fundir_terciario` for the audited decision tree).
     let mut silabas_poeticas: Vec<SilabaPoetica> = Vec::new();
     // Word-boundary flag per poetic syllable, kept aside for meter
     // classification (the Alexandrine caesura needs it) without widening
@@ -186,92 +265,33 @@ pub fn escandir_verso_com_opcoes(
     let mut fins_de_palavra: Vec<bool> = Vec::new();
     let mut idx = 0;
     while idx < silabas_brutas.len() {
-        let mut atual = silabas_brutas[idx].clone();
+        let inicio = &silabas_brutas[idx];
+        let mut atual = inicio.clone();
+        let mut consumidas = 1usize;
 
-        while idx + 1 < silabas_brutas.len() {
-            let prox = &silabas_brutas[idx + 1];
-
-            let termina_vogal = atual.texto.chars().last().is_some_and(is_vowel);
-
-            // Ditongos decrescentes finais (orais como -eu, -ei, -ou, -ai, -au ou nasais como -ão, -õe)
-            // possuem semivogal de fecho (glide em coda) e não fazem sinalefa canônica, mantendo hiato
-            // natural (ex.: "meu amor" -> "meu" | "a-mor", e não "meu_a-mor").
-            let termina_em_ditongo = {
-                let ultimos: Vec<char> = atual.texto.chars().rev().take(2).collect();
-                if ultimos.len() == 2 {
-                    let ult = ultimos[0];
-                    let penult = ultimos[1];
-                    (is_vowel(penult) && is_semivowel(ult)) || (is_tilde(penult) && is_vowel(ult))
-                } else {
-                    false
-                }
-            };
-
-            let mut chars_prox = prox.texto.chars();
-            let p1 = chars_prox.next();
-            let p2 = chars_prox.next();
-            let comeca_som_vocalico = p1.is_some_and(is_vowel)
-                || (matches!(p1, Some('h' | 'H')) && p2.is_some_and(is_vowel));
-
-            // Vogais tônicas finais (oxítonas e monossílabos acentuados) impõem hiato obrigatório,
-            // exceto se for monossílabo sem acento (ex: "si", "ti") ou clítico átono (ex: "se", "me").
-            let bloqueia_por_tonica =
-                atual.tonica && !atual.eh_monossilabo_sem_acento && !atual.eh_clitico_atono;
-
-            // Sinalefa terciária em cadeia de clíticos: nunca pode absorver uma sílaba tônica seguinte.
-            let bloqueia_terciaria_por_tonica = atual.texto.contains('_') && prox.tonica;
-
-            let eh_fusao_terciaria = atual.texto.contains('_');
-            let compativel_terciaria = if eh_fusao_terciaria && !atual.eh_clitico_atono {
-                // Para palavras plenas com clítico intermediário, a fusão terciária é estrita à crase
-                // homófona de vogais de mesmo timbre básico (ex.: "serra a alvorecer" [a + a + a] -> ra_a_al),
-                // impedindo falsos tritongos com timbres heterogêneos (ex.: "como o acidente" [o + o + a],
-                // "logo o arrebatou" [o + o + a]), que mantêm hiato métrico na tradição clássica.
-                let ult_char = atual.texto.chars().last().unwrap_or(' ');
-                let prim_char = prox.texto.chars().next().unwrap_or(' ');
-                match (timbre_vocalico(ult_char), timbre_vocalico(prim_char)) {
-                    (Some(t1), Some(t2)) => t1 == t2,
-                    _ => false,
-                }
+        // Binary fusion, then at most one tertiary link (a chain fuses at
+        // most three vowel nuclei), unless a manual `_` override forces
+        // the chain further. Manual overrides always win.
+        while idx + consumidas < silabas_brutas.len() {
+            let prox = &silabas_brutas[idx + consumidas];
+            let pode = if consumidas == 1 {
+                pode_fundir_binario(inicio, prox)
+            } else if consumidas == 2 {
+                let ponte = &silabas_brutas[idx + 1];
+                ponte.forcar_sinalefa_proxima || pode_fundir_terciario(inicio, ponte, prox)
             } else {
-                true
+                silabas_brutas[idx + consumidas - 1].forcar_sinalefa_proxima
             };
-
-            let pode_fundir = (atual.fim_de_palavra
-                && !atual.bloqueia_sinalefa
-                && termina_vogal
-                && !termina_em_ditongo
-                && comeca_som_vocalico
-                && !bloqueia_por_tonica
-                && !bloqueia_terciaria_por_tonica
-                && compativel_terciaria)
-                || atual.forcar_sinalefa_proxima;
-
-            if pode_fundir {
-                atual.texto = format!("{}_{}", atual.texto, prox.texto);
-                atual.span = atual.span.start..prox.span.end;
-                atual.tonica = atual.tonica || prox.tonica;
-                atual.fim_de_palavra = prox.fim_de_palavra;
-                atual.bloqueia_sinalefa = prox.bloqueia_sinalefa;
-                let forcar_prox = prox.forcar_sinalefa_proxima;
-                idx += 1; // Consume next syllable in fusion
-
-                // A sinalefa canônica na métrica lusófona é prioritariamente binária (une 2 sílabas
-                // vocálicas contíguas). Não absorve uma 3ª palavra em tritongo, exceto se houver '_'
-                // forçado, se for uma cadeia de clíticos monossilábicos contíguos
-                // (ex.: "Transforma-se o amador" -> se_o_a; "fez-se a espuma" -> se_a_es)
-                // ou se a sílaba intermediária absorvida for um clítico átono (ponte prosódica)
-                // entre vogais átonas (ex.: "serra a alvorecer" -> ra_a_al).
-                let clitico_ponte_atono = prox.eh_clitico_atono && !prox.tonica && !atual.tonica;
-                let cadeia_cliticos_atonos =
-                    atual.eh_clitico_atono && prox.eh_clitico_atono && !prox.tonica;
-                if !forcar_prox && !cadeia_cliticos_atonos && !clitico_ponte_atono {
-                    break;
-                }
-            } else {
+            if !pode {
                 break;
             }
+            atual.texto = format!("{}_{}", atual.texto, prox.texto);
+            atual.span = atual.span.start..prox.span.end;
+            atual.tonica = atual.tonica || prox.tonica;
+            atual.fim_de_palavra = prox.fim_de_palavra;
+            consumidas += 1;
         }
+        idx += consumidas;
 
         let houve_fusao = atual.texto.contains('_');
         fins_de_palavra.push(atual.fim_de_palavra);
@@ -282,8 +302,6 @@ pub fn escandir_verso_com_opcoes(
             numero_metrico: None,
             fusao: houve_fusao,
         });
-
-        idx += 1;
     }
 
     // Metric numbering pass (Castilho rule or full count)
@@ -351,4 +369,155 @@ pub fn escandir_verso_com_opcoes(
 /// [`escandir_verso_com_opcoes`] to opt out explicitly.
 pub fn escandir_verso(linha: &str) -> EscansaoVerso {
     escandir_verso_com_opcoes(linha, true, false, true)
+}
+
+/// Maps each syllable to its hyphen segment index by consuming syllable
+/// text character by character. Falls back to segment 0 for every syllable
+/// when the syllable texts do not add up to the segments.
+fn segment_index_per_syllable(
+    silabas: &[(String, Range<usize>)],
+    segmentos: &[String],
+) -> Vec<usize> {
+    let mut mapa = Vec::with_capacity(silabas.len());
+    let mut seg = 0usize;
+    let mut consumidos_no_segmento = 0usize;
+    for (texto, _) in silabas {
+        mapa.push(seg);
+        consumidos_no_segmento += texto.chars().filter(|&c| c != '-' && c != '\'').count();
+        if segmentos
+            .get(seg)
+            .is_some_and(|s| consumidos_no_segmento >= s.chars().count())
+        {
+            seg += 1;
+            consumidos_no_segmento = 0;
+        }
+    }
+    if seg > segmentos.len() {
+        return vec![0; silabas.len()];
+    }
+    mapa
+}
+
+/// Whether a syllable ends in a vowel that can fuse across a boundary.
+/// Falling diphthongs (`-eu`, `-ei`, `-ou`, `-ão`, `-õe`) close with a
+/// glide in coda and keep hiatus (`meu amor` scans `meu | a-mor`).
+fn termina_em_vogal_fusivel(texto: &str) -> bool {
+    let mut chars = texto.chars().rev();
+    let Some(ult) = chars.next() else {
+        return false;
+    };
+    if !is_vowel(ult) {
+        return false;
+    }
+    match chars.next() {
+        Some(penult) => {
+            !((is_vowel(penult) && is_semivowel(ult)) || (is_tilde(penult) && is_vowel(ult)))
+        }
+        None => true,
+    }
+}
+
+/// Whether a syllable starts with a vowel sound (`h` + vowel counts).
+fn comeca_com_som_vocalico(texto: &str) -> bool {
+    let mut chars = texto.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), _) if is_vowel(c) => true,
+        (Some('h' | 'H'), Some(c)) => is_vowel(c),
+        _ => false,
+    }
+}
+
+/// Binary sinalefa decision between adjacent syllables `a` and `b`
+/// (issue #34, audited against the canonical corpus):
+///
+/// - Manual overrides win: `_` forces fusion, `/` and (when punctuation
+///   elision is off) punctuation block it.
+/// - After a tonic vowel there is no sinalefa into a full lexical word
+///   (`lá | estava`), and the corpus keeps hiatus before clitics and
+///   articles too (`É | um contentamento`, `só | a que eles`,
+///   `dormirá | em santo leito`): fusion after a tonic vowel only
+///   happens from an unaccented tonic monosyllable into an atonic
+///   clitic or article, or inside a three-vowel chain where the tonic
+///   copula `é` is the bridge (`poeta‿é‿um`).
+/// - An unstressed final syllable before a tonic lexical syllable fuses
+///   by default (`que‿arde`, `minha‿alma`, `sete‿anos`,
+///   `mundo‿anda`): the #34 audit counted 19 canonical fusions of this
+///   shape against 5 hiatus readings (`gente | ímpia`,
+///   `sempre | ontem`), so hiatus there is a license decided by the
+///   target meter (issue #30), not the default. The one systematic
+///   exception is a tonic accented high vowel `í`/`ú` after a lexical
+///   word (`gente | ímpia`, `ventura | única`), which keeps hiatus
+///   like it does inside a word (`sa-í-da`).
+/// - Otherwise (atonic before atonic) sinalefa is the default.
+fn pode_fundir_binario(a: &SilabaBruta, b: &SilabaBruta) -> bool {
+    if a.forcar_sinalefa_proxima {
+        return true;
+    }
+    if !(a.fim_de_palavra || a.fronteira_clitica)
+        || a.bloqueia_sinalefa
+        || !termina_em_vogal_fusivel(&a.texto)
+        || !comeca_com_som_vocalico(&b.texto)
+    {
+        return false;
+    }
+    if a.tonica {
+        return a.eh_monossilabo_sem_acento && ((b.eh_clitico_atono && !b.tonica) || b.eh_copula_e);
+    }
+    if b.tonica
+        && !a.palavra_funcao
+        && !a.eh_clitico_atono
+        && b.texto
+            .chars()
+            .find(|&c| is_vowel(c))
+            .is_some_and(|c| matches!(to_lower(c), 'í' | 'ú'))
+    {
+        return false;
+    }
+    true
+}
+
+/// Tertiary link of a three-vowel elision chain `a‿ponte‿c` (issue #34).
+/// The chain fuses up to three vowel nuclei, heterogeneous timbres
+/// included, when it starts unstressed and the middle link is an atonic
+/// clitic, article or conjunction, or the tonic copula `é`
+/// (`poeta‿é‿um`, `afaga‿é‿a`, `venho‿a‿estranhar`,
+/// `longe‿o‿ar`), even ending in a tonic lexical syllable
+/// (`serra‿a‿águia`, `para‿o‿Amor`).
+///
+/// Scope guards, from the sentinel matrix and the corpus ratchet: a
+/// chain headed by a function word keeps the classical dialefa reading
+/// (`como | o acidente`, `que | o espírito`, `que | a alma`,
+/// `logo | o arrebatou`) unless the head is a preposition
+/// (`para‿o‿Amor`) or a clitic pronoun (`Se‿a‿alguém`,
+/// `transforma-se‿o‿amador`). A conjunction bridge does not absorb a
+/// tonic lexical syllable (`engenho, e | arte`), and a chain does not
+/// absorb the tonic initial vowel of `ele`/`ela` (`servia | a ela`).
+/// Remaining dialefa readings (`corre | o infinito`,
+/// `esforço; e | a trama`) are meter-decided licenses recorded in the
+/// known-deviations allowlist until alternative scansions land (#30).
+fn pode_fundir_terciario(a: &SilabaBruta, ponte: &SilabaBruta, c: &SilabaBruta) -> bool {
+    if a.tonica {
+        return false;
+    }
+    if !(ponte.fim_de_palavra || ponte.fronteira_clitica)
+        || ponte.bloqueia_sinalefa
+        || !termina_em_vogal_fusivel(&ponte.texto)
+        || !comeca_com_som_vocalico(&c.texto)
+    {
+        return false;
+    }
+    let ponte_valida = (ponte.eh_clitico_atono && !ponte.tonica) || ponte.eh_copula_e;
+    if !ponte_valida {
+        return false;
+    }
+    if a.palavra_funcao && !a.palavra_preposicao && !a.cabeca_clitica_pronominal {
+        return false;
+    }
+    if ponte.eh_conjuncao_e && c.tonica && !c.palavra_funcao {
+        return false;
+    }
+    if c.palavra_ela && c.tonica {
+        return false;
+    }
+    true
 }

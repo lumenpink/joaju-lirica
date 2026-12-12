@@ -164,3 +164,153 @@ pub fn is_unstressed_function_word(word: &str) -> bool {
             | "como"
     )
 }
+
+/// Checks if a word belongs to a closed function class (article,
+/// preposition, conjunction, pronoun, possessive, demonstrative or
+/// quantifier) rather than the open lexical classes. Used by the sinalefa
+/// rules: an unstressed final syllable of a lexical word before a tonic
+/// lexical syllable defaults to hiatus, while function words fuse
+/// (`que‿arde`, `minha‿alma`). This says nothing about stress: `minha`
+/// keeps its lexical tonic, it just behaves as a function word at the
+/// word boundary.
+pub fn is_function_word(word: &str) -> bool {
+    let lower = word.to_lowercase();
+    is_unstressed_monosyllable(&lower)
+        || is_unstressed_function_word(&lower)
+        || matches!(
+            lower.as_str(),
+            // Personal, possessive and demonstrative pronouns
+            "eu" | "tu"
+                | "ele"
+                | "ela"
+                | "eles"
+                | "elas"
+                | "nós"
+                | "vós"
+                | "meu"
+                | "minha"
+                | "meus"
+                | "minhas"
+                | "teu"
+                | "tua"
+                | "teus"
+                | "tuas"
+                | "seu"
+                | "sua"
+                | "seus"
+                | "suas"
+                | "nosso"
+                | "nossa"
+                | "nossos"
+                | "nossas"
+                | "vosso"
+                | "vossa"
+                | "vossos"
+                | "vossas"
+                | "este"
+                | "esta"
+                | "estes"
+                | "estas"
+                | "esse"
+                | "essa"
+                | "esses"
+                | "essas"
+                | "aquele"
+                | "aquela"
+                | "aqueles"
+                | "aquelas"
+                | "isto"
+                | "isso"
+                | "aquilo"
+                // Indefinites and quantifiers
+                | "todo"
+                | "toda"
+                | "todos"
+                | "todas"
+                | "outro"
+                | "outra"
+                | "outros"
+                | "outras"
+                | "mesmo"
+                | "mesma"
+                | "mesmos"
+                | "mesmas"
+                | "cada"
+                | "algum"
+                | "alguma"
+                | "alguns"
+                | "algumas"
+                | "nenhum"
+                | "nenhuma"
+                | "qualquer"
+                | "quaisquer"
+                | "muito"
+                | "muita"
+                | "muitos"
+                | "muitas"
+                | "pouco"
+                | "pouca"
+                | "tanto"
+                | "tanta"
+                | "quanto"
+                | "quanta"
+                // Conjunctions, relative words and boundary adverbs
+                | "porque"
+                | "embora"
+                | "quando"
+                | "onde"
+                | "enquanto"
+                | "logo"
+                | "então"
+                | "assim"
+                | "já"
+                | "também"
+                | "quem"
+                | "qual"
+                | "quais"
+                | "cujo"
+                | "cuja"
+                | "cujos"
+                | "cujas"
+        )
+}
+
+/// Checks if a word is an atonic preposition (or preposition+article
+/// contraction). A three-vowel chain headed by one fuses even when the
+/// third nucleus is atonic (`para‿o‿Amor`), unlike conjunction-headed
+/// chains, which keep the classical dialefa (`como | o acidente`).
+pub fn is_atonic_preposition(word: &str) -> bool {
+    matches!(
+        word.to_lowercase().as_str(),
+        "de" | "do"
+            | "da"
+            | "dos"
+            | "das"
+            | "em"
+            | "no"
+            | "na"
+            | "nos"
+            | "nas"
+            | "por"
+            | "pelo"
+            | "pela"
+            | "pelos"
+            | "pelas"
+            | "para"
+            | "pra"
+            | "pras"
+            | "pro"
+            | "pros"
+            | "com"
+            | "sem"
+            | "sob"
+            | "ao"
+            | "aos"
+            | "à"
+            | "às"
+            | "dum"
+            | "duns"
+            | "num"
+            | "nuns"
+    )
+}
