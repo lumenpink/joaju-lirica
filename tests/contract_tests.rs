@@ -2,6 +2,7 @@
 //! characterization tests for the domain logic absorbed from lirica
 //! (morphology resolver, caesuras, popular forms).
 
+#![cfg(feature = "serde")]
 use joaju_lirica::contract::{analisar, analisar_entrada, analisar_json, AnaliseConfig};
 use joaju_lirica::{AnaliseInput, OverrideVerso};
 

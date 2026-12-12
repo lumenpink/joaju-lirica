@@ -43,6 +43,22 @@ fn main() {
         std::process::exit(1);
     }
 
+    // Issue #31: numerals are never silently discarded. The JSON
+    // contract reports `numero_ignorado` warnings in-band; the human
+    // renderers warn on stderr, one line per affected verse.
+    let json_mode = cli.json || trimmed.contains("%% saida=json");
+    if !json_mode {
+        for (i, linha) in input.lines().enumerate() {
+            if linha.chars().any(|c| c.is_ascii_digit()) {
+                eprintln!(
+                    "Warning: numerals are not scanned and were ignored (line {}): {}",
+                    i + 1,
+                    linha.trim()
+                );
+            }
+        }
+    }
+
     if trimmed.contains("%%") || trimmed.lines().count() > 1 {
         // Multi-line or directive block
         match parse_lirica_block(&input) {
@@ -87,6 +103,10 @@ fn main() {
     } else {
         // Single verse line
         let escansao = escandir_verso(trimmed);
+        if escansao.silabas.is_empty() && !cli.json {
+            eprintln!("Error: no scannable syllables in input: {trimmed}");
+            std::process::exit(1);
+        }
         if cli.json {
             println!("{}", joaju_lirica::analisar_json(trimmed));
         } else {

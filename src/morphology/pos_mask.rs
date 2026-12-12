@@ -1,10 +1,9 @@
 //! Máscara binária para classes morfológicas.
 
-use serde::{Deserialize, Serialize};
-
 /// Máscara binária de 16 bits para representação compacta de classes morfológicas.
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PosMask(pub u16);
 
 impl PosMask {

@@ -1,7 +1,5 @@
 //! Classificador qualitativo de rimas e topologia de pares estróficos.
 
-use serde::{Deserialize, Serialize};
-
 use super::cliches::verificar_cliche;
 use super::clitics::descolar_enclise;
 use super::dafsa::consultar_lexico;
@@ -14,7 +12,8 @@ use crate::rhyme::{
 };
 
 /// Token morfológico no final do verso para avaliação de rima.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TokenRimante {
     /// Texto original bruto do token final.
     pub texto: String,
@@ -29,7 +28,8 @@ pub struct TokenRimante {
 }
 
 /// Classificação qualitativa determinística da rima.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum QualidadeRima {
     /// Rima entre vocábulos comprovadamente da mesma classe gramatical (100% certeza).
     Pobre,
@@ -71,7 +71,8 @@ pub enum QualidadeRima {
 }
 
 /// Razão explícita para impossibilidade determinística de resolução da rima.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum IndeterminadoMotivo {
     /// O vocábulo não consta na base léxica canônica e nenhum sufixo produtivo permitiu inferência.
     VocabuloNaoCatalogado {
@@ -94,7 +95,8 @@ pub enum IndeterminadoMotivo {
 }
 
 /// Justificativa textual e auditável para o diagnóstico do par de rima.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum JustificativaAuditoria {
     /// Ambos os termos compartilham a mesma classe morfológica.
     MesmaClasse(PosMask),
@@ -119,7 +121,8 @@ pub enum JustificativaAuditoria {
 }
 
 /// Avaliação completa de um par rimante.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ParRimaAvaliado {
     /// Número de linha dos versos rimantes (1-based).
     pub versos: (usize, usize),
@@ -136,7 +139,8 @@ pub struct ParRimaAvaliado {
 }
 
 /// Diagnóstico estruturado por estrofe.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EstrofeRimas {
     /// Índice sequencial da estrofe (0-based).
     pub indice: usize,
@@ -150,7 +154,8 @@ pub struct EstrofeRimas {
 }
 
 /// Relatório global de classificação de rimas de uma peça poética.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RelatorioRimasPoema {
     /// Diagnósticos estróficos individuais.
     pub estrofes: Vec<EstrofeRimas>,
