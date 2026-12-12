@@ -13,6 +13,7 @@ use super::clitics::descolar_enclise;
 use super::dafsa::consultar_lexico;
 use super::pos_mask::PosMask;
 use super::suffixes::inferir_por_sufixo;
+use crate::rhyme::{mesma_palavra, mesma_raiz_provavel, relacao_rima, RelacaoRima};
 
 /// Refined morphological information for a verse-final rhyming token.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -226,6 +227,65 @@ pub fn avaliar_par_conservador(
 
     let c1_str = c1_final.join(" / ").to_lowercase();
     let c2_str = c2_final.join(" / ").to_lowercase();
+
+    // 0. Issue #29 gate: quality is only evaluated for pairs that
+    // actually rhyme. Identical, same-root, assonant-only and
+    // non-rhyming pairs are explicit verdicts, checked here too so a
+    // stale pobre/rica input cannot leak through the resolver.
+    let explicita = if mesma_palavra(&t1.texto, &t2.texto) {
+        Some((
+            QualidadeRima::Identica,
+            format!(
+                "Rima idêntica: a mesma palavra ('{}') se repete no fecho dos versos.",
+                t1.texto
+            ),
+        ))
+    } else {
+        match relacao_rima(&t1.texto, &t2.texto) {
+            RelacaoRima::SemRima => Some((
+                QualidadeRima::SemRima,
+                format!(
+                    "Sem rima entre '{}' e '{}': as terminações fonéticas diferem e nem as vogais coincidem.",
+                    t1.texto, t2.texto
+                ),
+            )),
+            // Unknown words stay indeterminate, mirroring the base
+            // classifier's epistemic order.
+            RelacaoRima::Toante
+                if t1.pos != PosMask::UNKNOWN && t2.pos != PosMask::UNKNOWN =>
+            {
+                Some((
+                    QualidadeRima::Toante,
+                    format!(
+                        "Rima toante (assonante) entre '{}' e '{}': só a sequência de vogais coincide.",
+                        t1.texto, t2.texto
+                    ),
+                ))
+            }
+            RelacaoRima::Consoante
+                if t1.pos != PosMask::UNKNOWN
+                    && t2.pos != PosMask::UNKNOWN
+                    && mesma_raiz_provavel(&t1.texto, &t2.texto) =>
+            {
+                Some((
+                    QualidadeRima::MesmaRaiz,
+                    format!(
+                        "Rima de mesma raiz entre '{}' e '{}': uma palavra deriva da outra por prefixação.",
+                        t1.texto, t2.texto
+                    ),
+                ))
+            }
+            _ => None,
+        }
+    };
+    if let Some((qualidade, prosa)) = explicita {
+        return ResultadoAvaliacaoConservadora {
+            qualidade,
+            detalhe: detalhe_original.map(|s| s.to_string()),
+            classes: (c1_final, c2_final),
+            prosa,
+        };
+    }
 
     // 1. Se o motor básico já encontrou rima Preciosa ou Rara, preserva a especificidade
     match qualidade_original {

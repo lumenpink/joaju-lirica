@@ -1,6 +1,6 @@
 //! Parser for `lirica` code blocks and `%%` directives with dual-panel and Typst renderers.
 
-use crate::rhyme::analisar_esquema_rimas;
+use crate::rhyme::aplicar_esquemas_rima;
 use crate::scansion::{escandir_verso_com_opcoes, EscansaoVerso};
 use std::collections::HashMap;
 use thiserror::Error;
@@ -76,6 +76,12 @@ pub struct Estrofe {
     pub versos: Vec<EscansaoVerso>,
     /// Raw original lines for this stanza.
     pub linhas_originais: Vec<String>,
+    /// Consonant rhyme scheme of this stanza, labels restarted at "A"
+    /// (e.g. "ABBA"); `None` when rhyme analysis is disabled.
+    pub esquema_rima: Option<String>,
+    /// Assonant (toante) rhyme scheme of this stanza; `None` when
+    /// rhyme analysis is disabled.
+    pub esquema_assonante: Option<String>,
 }
 
 /// Analyzed poem containing scansion results for each line and strophic layout.
@@ -88,8 +94,16 @@ pub struct Poema {
     pub linhas_originais: Vec<String>,
     /// Stanzas grouped by blank lines.
     pub estrofes: Vec<Estrofe>,
-    /// Overall detected rhyme scheme (e.g. "ABBA", "ABCB").
+    /// Overall detected rhyme scheme across the whole poem, labels
+    /// continuous across stanzas (e.g. "ABBAABBA"); `-` marks a verse
+    /// with no extractable termination.
     pub esquema_rima: Option<String>,
+    /// Consonant rhyme scheme per stanza, labels restarted at "A" in
+    /// each stanza (issue #29). Empty when rhyme analysis is disabled.
+    pub esquema_rima_por_estrofe: Vec<String>,
+    /// Assonant (toante) rhyme scheme per stanza. Empty when rhyme
+    /// analysis is disabled.
+    pub esquema_assonante_por_estrofe: Vec<String>,
     /// Detailed morphological rhyme quality classification and audit trace.
     pub rimas_classificadas: Option<crate::morphology::RelatorioRimasPoema>,
 }
@@ -171,18 +185,12 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
         versos.push(escansao);
     }
 
-    let poem_esquema_rima = if config.analisar_rima {
-        let (info_rimas, esquema) = analisar_esquema_rimas(&verse_lines);
-        for (v, rima_opt) in versos.iter_mut().zip(info_rimas) {
-            if let Some(r) = rima_opt {
-                v.rima = Some(r.letra);
-                v.rima_terminacao = Some(r.terminacao);
-            }
-        }
-        esquema
-    } else {
-        None
-    };
+    let (poem_esquema_rima, esquema_rima_por_estrofe, esquema_assonante_por_estrofe) =
+        if config.analisar_rima {
+            aplicar_esquemas_rima(&mut versos, &verse_lines, &stanza_lines)
+        } else {
+            (None, Vec::new(), Vec::new())
+        };
 
     let mut estrofes = Vec::new();
     let mut offset = 0;
@@ -194,6 +202,8 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
             indice: i,
             versos: s_versos,
             linhas_originais: s_lines.clone(),
+            esquema_rima: esquema_rima_por_estrofe.get(i).cloned(),
+            esquema_assonante: esquema_assonante_por_estrofe.get(i).cloned(),
         });
     }
 
@@ -208,6 +218,8 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
         linhas_originais: verse_lines.clone(),
         estrofes,
         esquema_rima: poem_esquema_rima,
+        esquema_rima_por_estrofe,
+        esquema_assonante_por_estrofe,
         rimas_classificadas,
     };
 

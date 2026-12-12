@@ -27,7 +27,10 @@ use crate::rhyme::avaliar_qualidade_rimas;
 
 /// Current JSON contract schema version. Adding a field is a minor
 /// bump; removing a field or changing its semantics is a major bump.
-pub const SCHEMA_VERSION: &str = "1.0";
+/// 1.1 (issue #29) adds per-stanza and assonant schemes and the
+/// explicit rhyme-quality codes; `esquema_rima` keeps its overall-poem
+/// semantics.
+pub const SCHEMA_VERSION: &str = "1.1";
 
 /// Analysis options (replaces positional booleans). All fields default
 /// to the canonical corpus configuration.
@@ -182,10 +185,17 @@ pub struct MetroAnalise {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct RimaVerso {
-    /// Scheme letter (`A`, `B`, ...).
+    /// Overall-poem scheme label (`A`, `B`, ..., `Z`, `AA`, `AB`, ...).
     pub letra: String,
-    /// Rhyme termination as extracted from the verse ending.
+    /// Phonetically normalized rhyme termination (e.g. `-eza` for both
+    /// `mesa` and `beleza`; `-ó` for `avó`, distinct from `-o`).
     pub terminacao: String,
+    /// Scheme label within the verse's stanza, restarted at `A` in
+    /// every stanza (schema 1.1).
+    pub letra_estrofe: String,
+    /// Assonant (toante) scheme label within the verse's stanza:
+    /// verses sharing only the vowel sequence share it (schema 1.1).
+    pub letra_assonante: String,
 }
 
 /// One analyzed verse.
@@ -225,6 +235,13 @@ pub struct EstrofeAnalise {
     pub indice: usize,
     /// 1-based indices of the verses in this stanza.
     pub versos: Vec<usize>,
+    /// Consonant rhyme scheme of this stanza, labels restarted at `A`;
+    /// `-` marks a verse with no extractable termination. Null when
+    /// rhyme analysis is disabled (schema 1.1).
+    pub esquema_rima: Option<String>,
+    /// Assonant (toante) rhyme scheme of this stanza; null when rhyme
+    /// analysis is disabled (schema 1.1).
+    pub esquema_assonante: Option<String>,
 }
 
 /// Poetic-form diagnosis.
@@ -252,7 +269,8 @@ pub struct FormaAnalise {
 #[non_exhaustive]
 pub struct QualidadeAnalise {
     /// Stable code: `pobre`, `rica`, `preciosa`, `rara`,
-    /// `provavel_pobre`, `provavel_rica` or `indeterminada`.
+    /// `provavel_pobre`, `provavel_rica`, `indeterminada`, or (schema
+    /// 1.1) `identica`, `mesma_raiz`, `toante`, `sem_rima`.
     pub codigo: String,
     /// Epistemic grade: `confirmada`, `provavel` or `indeterminada`.
     pub grau: String,
@@ -338,8 +356,17 @@ pub struct Analise {
     pub versos: Vec<VersoAnalise>,
     /// Stanza layout.
     pub estrofes: Vec<EstrofeAnalise>,
-    /// Overall rhyme scheme letters, when rhyme analysis is enabled.
+    /// Overall rhyme scheme labels across the whole poem, continuous
+    /// across stanzas, when rhyme analysis is enabled. `-` marks a
+    /// verse with no extractable termination; after `Z` labels grow
+    /// (`AA`, `AB`, ...), so per-verse `rima.letra` is authoritative.
     pub esquema_rima: Option<String>,
+    /// Consonant rhyme scheme per stanza, labels restarted at `A` in
+    /// each stanza (schema 1.1). Empty when rhyme analysis is disabled.
+    pub esquema_rima_por_estrofe: Vec<String>,
+    /// Assonant (toante) rhyme scheme per stanza (schema 1.1). Empty
+    /// when rhyme analysis is disabled.
+    pub esquema_assonante_por_estrofe: Vec<String>,
     /// Poetic-form diagnosis, when a form is recognized.
     pub forma: Option<FormaAnalise>,
     /// Rhyme pairs and aggregate evaluation.
@@ -357,6 +384,11 @@ fn qualidade_analise(q: &QualidadeRima, detalhe: Option<String>) -> QualidadeAna
         QualidadeRima::ProvavelPobre { .. } => ("provavel_pobre", "provavel"),
         QualidadeRima::ProvavelRica { .. } => ("provavel_rica", "provavel"),
         QualidadeRima::Indeterminada { .. } => ("indeterminada", "indeterminada"),
+        QualidadeRima::Identica => ("identica", "confirmada"),
+        // Same-root detection is a heuristic: probable, never confirmed.
+        QualidadeRima::MesmaRaiz => ("mesma_raiz", "provavel"),
+        QualidadeRima::Toante => ("toante", "confirmada"),
+        QualidadeRima::SemRima => ("sem_rima", "confirmada"),
     };
     QualidadeAnalise {
         codigo: codigo.to_string(),
@@ -440,6 +472,8 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         estrofes.push(EstrofeAnalise {
             indice: i,
             versos: indices,
+            esquema_rima: estrofe.esquema_rima.clone(),
+            esquema_assonante: estrofe.esquema_assonante.clone(),
         });
     }
 
@@ -484,11 +518,20 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                 tonicas: esc.esquema_tonico.clone(),
                 metro,
                 cesuras,
-                rima: match (&esc.rima, &esc.rima_terminacao) {
-                    (Some(letra), Some(terminacao)) => Some(RimaVerso {
-                        letra: letra.clone(),
-                        terminacao: terminacao.clone(),
-                    }),
+                rima: match (
+                    &esc.rima,
+                    &esc.rima_terminacao,
+                    &esc.rima_letra_estrofe,
+                    &esc.rima_letra_assonante,
+                ) {
+                    (Some(letra), Some(terminacao), Some(letra_estrofe), Some(letra_assonante)) => {
+                        Some(RimaVerso {
+                            letra: letra.clone(),
+                            terminacao: terminacao.clone(),
+                            letra_estrofe: letra_estrofe.clone(),
+                            letra_assonante: letra_assonante.clone(),
+                        })
+                    }
                     _ => None,
                 },
                 override_aplicado: override_aplicado[i],
@@ -547,6 +590,10 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                     QualidadeRima::ProvavelPobre { justificativa }
                     | QualidadeRima::ProvavelRica { justificativa } => Some(justificativa.clone()),
                     QualidadeRima::Indeterminada { motivo } => Some(format!("{motivo:?}")),
+                    QualidadeRima::MesmaRaiz => Some(
+                        "Mesma raiz por prefixação derivacional (heurística conservadora)"
+                            .to_string(),
+                    ),
                     _ => None,
                 };
                 let res = avaliar_par_conservador(
@@ -585,6 +632,8 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         versos,
         estrofes,
         esquema_rima: poema.esquema_rima.clone(),
+        esquema_rima_por_estrofe: poema.esquema_rima_por_estrofe.clone(),
+        esquema_assonante_por_estrofe: poema.esquema_assonante_por_estrofe.clone(),
         forma,
         rimas,
         avisos,

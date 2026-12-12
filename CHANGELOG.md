@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Phonetic rhyme endings and per-stanza rhyme scheme (ref #29): minimal phonetic normalization of terminations (intervocalic/final s/z/ç/ss, silent u in qu/gu, vowel openness preserved), per-stanza consonant and assonant (toante) schemes with restarted labels, no saturation at Z (AA, AB, ...), `-` marker for verses without an extractable termination, and explicit identical/same-root/toante/sem_rima quality verdicts. JSON contract schema 1.1 (minor: new fields and codes, overall `esquema_rima` semantics unchanged).
+
 ### Fixed
 - Normalização de branch Git em modo detached HEAD no runner de CI antes de executar o CCCP Quality Audit, eliminando falso positivo de GOST-05-BRANCH-TICKET em eventos de tags (closes #23).
 

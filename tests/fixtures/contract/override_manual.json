@@ -9,9 +9,17 @@
     "metro_alvo": null
   },
   "engine_version": "<engine_version>",
+  "esquema_assonante_por_estrofe": [
+    "A"
+  ],
   "esquema_rima": "A",
+  "esquema_rima_por_estrofe": [
+    "A"
+  ],
   "estrofes": [
     {
+      "esquema_assonante": "A",
+      "esquema_rima": "A",
       "indice": 0,
       "versos": [
         1
@@ -28,7 +36,7 @@
     },
     "pares": []
   },
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "titulo": "Amor é fogo que arde sem se ver",
   "versos": [
     {
@@ -46,6 +54,8 @@
       "override_aplicado": true,
       "rima": {
         "letra": "A",
+        "letra_assonante": "A",
+        "letra_estrofe": "A",
         "terminacao": "-er"
       },
       "silabas": [

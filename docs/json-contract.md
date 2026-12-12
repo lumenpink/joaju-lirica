@@ -55,7 +55,7 @@ echoed `titulo`/`autor` and the effective `config`.
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "engine_version": "1.0.1-dev.15+20261212.f5d060c",
   "titulo": null,
   "autor": null,
@@ -72,11 +72,15 @@ echoed `titulo`/`autor` and the effective `config`.
     "metro": { "codigo": "decassilabo_heroico",
                "rotulo": "Decassílabo Heroico", "icone": "⚔️" },
     "cesuras": [5],
-    "rima": { "letra": "A", "terminacao": "er" },
+    "rima": { "letra": "A", "terminacao": "-er",
+                "letra_estrofe": "A", "letra_assonante": "A" },
     "override_aplicado": false
   }],
-  "estrofes": [{ "indice": 0, "versos": [1] }],
+  "estrofes": [{ "indice": 0, "versos": [1],
+                 "esquema_rima": "A", "esquema_assonante": "A" }],
   "esquema_rima": "A",
+  "esquema_rima_por_estrofe": ["A"],
+  "esquema_assonante_por_estrofe": ["A"],
   "forma": { "codigo": "soneto_italiano", "nome": "Soneto Italiano (Petrarquiano)",
              "confianca_percentual": 100, "descricao": "…",
              "padrao_esperado": "…", "estrutura_detectada": "4 + 4 + 3 + 3 = 14 versos",
@@ -109,7 +113,32 @@ Field notes:
   only where a word actually ends.
 - `rimas.pares[].qualidade.grau` is the epistemic grade: `confirmada`,
   `provavel` or `indeterminada`. A verdict is only `confirmada` when
-  the morphology evidence proves it.
+  the morphology evidence proves it. Quality is only evaluated for
+  pairs that actually rhyme: identical words (`identica`), same-root
+  pairs (`mesma_raiz`, grade `provavel` — it is a heuristic),
+  assonant-only pairs (`toante`) and non-rhyming pairs (`sem_rima`)
+  are explicit codes instead of pobre/rica (schema 1.1).
+- Rhyme terminations are phonetically normalized from the tonic vowel
+  (schema 1.1): intervocalic `s` merges with `z` (`mesa`/`beleza` ->
+  `-eza`), `ss`/`ç` merge (`passo`/`braço` -> `-aso`), final `z`
+  merges with `s` (`feliz`/`país` -> `-is`, `vez`/`mês` -> `-es`),
+  the silent `u` of `qu`/`gu` is dropped (`quente`/`mente` ->
+  `-ente`), and vowel openness is preserved (`avó` -> `-ó` does not
+  rhyme with `avô` -> `-o`).
+- `esquema_rima` is the overall-poem scheme, labels continuous across
+  stanzas. `esquema_rima_por_estrofe` restarts labels at `A` in every
+  stanza, and `esquema_assonante_por_estrofe` is the assonant (toante)
+  scheme: verses sharing only the vowel sequence from the tonic
+  onward share a label there. The same per-stanza schemes appear in
+  `estrofes[].esquema_rima`/`esquema_assonante` (null when rhyme
+  analysis is disabled; the top-level arrays are empty then).
+  Per-verse labels are `versos[].rima.letra` (overall),
+  `letra_estrofe` (stanza) and `letra_assonante` (assonant, stanza).
+- Scheme labels never saturate at `Z`: they continue spreadsheet
+  style (`AA`, `AB`, ..., `AZ`, `BA`, ...). A verse with no
+  extractable termination keeps its position in scheme strings as
+  `-` and has `rima: null`. Scheme strings concatenate the labels,
+  so after `Z` the per-verse label is the authoritative value.
 - `forma.confianca_percentual` is derived from verified criteria only
   (weighted fraction of verse count, per-verse meter, rhyme scheme and
   defining markers actually checked). There is no fixed confidence.
@@ -138,6 +167,12 @@ Codes: `texto_vazio` (no verse lines), `override_fora_do_intervalo`,
 - `schema_version` is `MAJOR.MINOR`. Adding a field, a code or a
   warning is a **minor** bump; removing a field, renaming it or
   changing its semantics is a **major** bump.
+- Schema 1.1 (issue #29) is a minor bump: it adds the per-stanza and
+  assonant scheme fields and the `identica`/`mesma_raiz`/`toante`/
+  `sem_rima` quality codes. `esquema_rima` keeps its overall-poem
+  semantics; termination values are now the phonetic normalization the
+  field always claimed to carry, so some values change (`-oso` ->
+  `-ozo`, `-e` -> `-é` for `Macaé`).
 - Consumers must ignore unknown fields and unknown codes.
 - `engine_version` is provenance only; it changes every release and
   carries no compatibility promise.

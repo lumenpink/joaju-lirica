@@ -34,10 +34,15 @@ pub struct EscansaoVerso {
     pub esquema_tonico: Vec<usize>,
     /// Identified poetic rhythm or meter (e.g. "Decassílabo Heroico").
     pub classificacao: Option<String>,
-    /// Scheme rhyme letter if analyzed (e.g. "A", "B").
+    /// Overall-poem scheme rhyme label if analyzed (e.g. "A", "B", "AA").
     pub rima: Option<String>,
-    /// Rhyme termination phonemes (e.g. "-er", "-ente").
+    /// Phonetic rhyme termination (e.g. "-er", "-ente", "-ó").
     pub rima_terminacao: Option<String>,
+    /// Scheme label within the verse's stanza, restarted at "A" per
+    /// stanza (issue #29).
+    pub rima_letra_estrofe: Option<String>,
+    /// Assonant (toante) scheme label within the verse's stanza.
+    pub rima_letra_assonante: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -353,6 +358,8 @@ pub fn escandir_verso_com_opcoes(
         classificacao,
         rima: None,
         rima_terminacao: None,
+        rima_letra_estrofe: None,
+        rima_letra_assonante: None,
     }
 }
 
