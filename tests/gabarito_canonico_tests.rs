@@ -56,7 +56,7 @@ fn test_gabarito_canonico_verso_a_verso() {
     let known: KnownDeviations = serde_json::from_str(include_str!("corpus/known_deviations.json"))
         .expect("known deviations allowlist must deserialize");
 
-    assert_eq!(gabarito.len(), 62, "canonical corpus poem count changed; update the counts in README.md and docs/corpus-licensing.md together");
+    assert_eq!(gabarito.len(), 67, "canonical corpus poem count changed; update the counts in README.md and docs/corpus-licensing.md together");
 
     let mut deviations: BTreeSet<VerseDeviation> = BTreeSet::new();
     let mut form_mismatches: BTreeSet<FormMismatch> = BTreeSet::new();
@@ -117,7 +117,7 @@ fn test_gabarito_canonico_verso_a_verso() {
         }
     }
 
-    assert_eq!(total_verses, 628, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
+    assert_eq!(total_verses, 681, "canonical corpus verse count changed; update the counts in README.md and docs/corpus-licensing.md together");
     println!(
         "canonical corpus: {}/{} poems at 100%, {}/{} verses exact, {} known deviations",
         perfect_poems,
@@ -385,7 +385,7 @@ fn test_classificacao_rimas_gabarito_canonico() {
     }
 
     println!(
-        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (62 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
+        "\n★ ESTATÍSTICA DE RIMAS NO GABARITO CANÔNICO (67 POEMAS):\n  • Total de Pares: {}\n  • Rimas Pobres (Certeza 100%): {} ({:.1}%)\n  • Rimas Ricas (Certeza 100%): {} ({:.1}%)\n  • Rimas Preciosas: {}\n  • Rimas Raras: {}\n  • Prováveis Pobres: {} ({:.1}%)\n  • Prováveis Ricas: {} ({:.1}%)\n  • Indeterminadas: {} ({:.1}%)\n  • Rimas Clichê Detectadas: {} ({:.1}%)\n",
         total_pares,
         total_pobres,
         (total_pobres as f64 / total_pares as f64) * 100.0,

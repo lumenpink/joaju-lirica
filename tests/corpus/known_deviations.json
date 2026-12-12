@@ -1,5 +1,5 @@
 {
-  "comment": "Ratchet allowlist for the canonical corpus (issues #26 and #34). Every entry is a known deviation between the audited expected count and the engine output, classified in the #34 audit as an engine limitation or a poetic-license reading decided by the meter; corpus errors were removed by the #34 sanitization and must not re-enter as allowlist entries. The #34 expansion (three-vowel elision chains) removed 17 entries and added two explicit dialefa licenses where the meter decides against the default triple fusion: castro_alves_vozes_africa verse 5 (corre | o infinito) and olavo_bilac_a_um_poeta verse 6 (esforço; e | a trama); both are alternative-scansion material for issue #30. Lexical hiatus in ainda (a-in-da) fixed basilio_gama_uraguai verse 1 and added camoes_lusiadas_canto1 verse 4 as a syneresis license (Passaram ainda além scans with ain as one nucleus). The corpus test asserts exact set equality: a new deviation fails, and fixing a known deviation without removing its entry also fails.",
+  "comment": "Ratchet allowlist for the canonical corpus (issues #26 and #34). Every entry is a known deviation between the audited expected count and the engine output, classified in the #34 audit as an engine limitation or a poetic-license reading decided by the meter; corpus errors were removed by the #34 sanitization and must not re-enter as allowlist entries. The #34 expansion (three-vowel elision chains) removed 17 entries and added two explicit dialefa licenses where the meter decides against the default triple fusion: castro_alves_vozes_africa verse 5 (corre | o infinito) and olavo_bilac_a_um_poeta verse 6 (esforço; e | a trama); both are alternative-scansion material for issue #30. Lexical hiatus in ainda (a-in-da) fixed basilio_gama_uraguai verse 1 and added camoes_lusiadas_canto1 verse 4 as a syneresis license (Passaram ainda além scans with ain as one nucleus). The corpus test asserts exact set equality: a new deviation fails, and fixing a known deviation without removing its entry also fails. Expansion canonical addition florbela_vaidade verse 13 is a dialefa license (no | alto ando: the meter keeps one of the two sinalefas unfused).",
   "verse_deviations": [
     {
       "poem": "gregorio_matos_maria",
@@ -210,6 +210,12 @@
       "verse": 4,
       "expected": 10,
       "actual": 11
+    },
+    {
+      "poem": "florbela_vaidade",
+      "verse": 13,
+      "expected": 10,
+      "actual": 9
     }
   ],
   "form_mismatches": []

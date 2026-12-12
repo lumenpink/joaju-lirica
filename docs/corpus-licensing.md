@@ -15,6 +15,8 @@ mutations. Every removed poem was replaced by a public-domain text of
 equivalent form or meter coverage (see the replacement table). The #34
 sanitization below then took it to **62 poems, 628 verses and 125
 mutations**, replacing invented or paraphrased texts with canonical ones.
+The expansion phase of #34 then took it to **67 poems, 681 verses and 125
+mutations** (see the expansion section below).
 
 ## Removed in this audit (rights-restricted, no license)
 
@@ -114,9 +116,11 @@ orthography; editorial variants that affect scansion are noted.
 | `campos_tabacaria_abertura` | Free verse: expected counts encode an arbitrary, internally inconsistent performative reading; not ratchet material | `bilac_musica_brasileira`, Olavo Bilac (died 1918), decasyllabic sonnet, text checked at https://www.elsonfroes.com.br/sonetario/bilac.htm |
 | `ze_limeira_martelo` | Hypermetric fixture with no source; authentic Zé Limeira (died 1954) martelo text could not be located with confidence, and the attribution of the circulating verses is disputed (Orlando Tejo's book is reported to contain verses by contemporaries), so public-domain status cannot be claimed | `leandro_doze_pares_decima`, Leandro Gomes de Barros (died 1918), heptasyllabic décima ABBAACCDDC from *A Batalha de Oliveiros com Ferrabrás*, checked at https://acervo.ifce.edu.br/acesso-rapido/concursos-publicos/editais/pesquisa/oche-olimpiada-de-ciencias-humanas-do-estado-do-ceara/2021/palestra-sobre-literatura-de-cordel/@@download/file/PALESTRA%20SOBRE%20LITERATURA%20DE%20CORDEL.pdf |
 
-Martelo agalopado coverage is therefore **absent** until a primary
-folheto with a securely public-domain martelo is located; the corpus
-does not fake it with an unattributed fixture.
+Authentic martelo agalopado coverage is therefore **absent** until a
+primary folheto with a securely public-domain martelo is located; the
+corpus does not fake it with an unattributed fixture. The #34 expansion
+added clearly labeled author-dedicated sentinel martelo verses instead
+(see below), which cover the form without claiming authenticity.
 
 ### Expected form and meter corrections
 
@@ -150,11 +154,45 @@ provenance. They are **not** claimed to be public domain or traditional;
 if any turns out to be a third-party text or translation, it must be
 licensed or removed.
 
+## Expansion audit (#34, 2026-12-12)
+
+The expansion phase implemented three-vowel elision chains in the engine
+and grew the corpus by isolated phenomenon, from 62 poems / 628 verses to
+**67 poems / 681 verses** (125 mutations unchanged). Poems scanning at
+100% went from 38/62 to 48/67 and exact verses from 578/628 to 645/681;
+the allowlist went from 50 to 36 deviations (18 fixed by the chain rule
+and the `ainda` lexical hiatus; 4 license entries added with explicit
+justification in `tests/corpus/known_deviations.json`: two dialefa
+readings against the default triple fusion, one `ainda` syneresis in
+Camões, and one dialefa in the newly added Florbela sonnet).
+
+### Canonical texts added
+
+| Poem id | Author (died) | Coverage | Source checked |
+| --- | --- | --- | --- |
+| `leandro_cavalo_terceira_sextilha` | Leandro Gomes de Barros (1918) | Cordel sextilha in redondilha maior; dieresis in `servia` (ser-vi-a) | Wikisource transcription of the folheto, third sextilha: https://pt.wikisource.org/wiki/O_cavalo_que_defecava_dinheiro |
+| `florbela_vaidade` | Florbela Espanca (1930) | Decasyllabic sonnet; two triple chains (`verso‿a‿imensidade`, `profunda‿e‿insatisfeita`), dieresis in `poetisa` | Project Gutenberg, *Livro de Mágoas* (1919), modernized-spelling version: https://www.gutenberg.org/cache/epub/17610/modern/livro.txt ("Vaidade"). Verse 13 is a dialefa license recorded in the allowlist |
+
+### Sentinel verses added
+
+New phonotactic sentinels, dedicated to the public domain by the author
+on 2026-12-12 like the existing matrix (see the table below). Expected
+counts were argued by hand per phenomenon, not copied from engine
+output:
+
+| Poem id | Verses | Phenomena isolated |
+| --- | ---: | --- |
+| `sentinelas_elisao_ternaria` | 11 | Triple chains: copula bridge (`casa‿é‿a`, `rio‿é‿um`), article bridge ending tonic (`praia‿a‿onda`), preposition head (`para‿o‿amor`), conjunction bridge (`cintila‿e‿ao`), clitic-pronoun head (`Se‿a‿alma`), enclitic bridge (`toca-a‿e`); minimal pairs: function-head dialefa (`como \| o rio`), `a ela` hiatus vs `a alma` triple fusion, `É \| um` hiatus after a tonic vowel |
+| `sentinelas_hiato_sinerese` | 12 | Lexical hiatus (`ainda`, `rainha`, `bainha`, `caindo`); post-tonic syneresis of rising diphthongs (`história`, `glória`, `mágoa`, `etéreo`, `série`); dieresis (`poesia`, `dia`, `rio`, `viola`) |
+| `sentinelas_martelo_agalopado` | 10 | Martelo agalopado décima (ABBAACCDDC), every verse 3-6-10 with no tonic on the 5th syllable; popular-form coverage without claiming an authentic folheto text |
+
+
 ## Author-dedicated to the public domain
 
 | Poem id | Author | Status |
 | --- | --- | --- |
 | `sentinelas_fonotaticos_fronteira` | Lumen Pink (project author, living) | Synthetic phonotactic sentinel verses **dedicated to the public domain by the author** on 2026-12-12. Anyone may copy, modify and redistribute them for any purpose, without attribution. |
+| `sentinelas_elisao_ternaria`, `sentinelas_hiato_sinerese`, `sentinelas_martelo_agalopado` | Lumen Pink (project author, living) | Same dedication, 2026-12-12 (#34 expansion). |
 
 ## Kept with unverified provenance (needs confirmation)
 
