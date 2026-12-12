@@ -461,7 +461,7 @@ fn test_decassilabo_martelo_precedencia() {
         Some("Decassílabo Heroico")
     );
 
-    let esc = escandir_verso_com_opcoes("Só terei a paz inda que vencida", true, false, true);
+    let esc = escandir_verso_com_opcoes("Eu nasci no sertão de Pernambuco", true, false, true);
     assert_eq!(esc.total_metricas, 10);
     assert_eq!(esc.classificacao.as_deref(), Some("Decassílabo Martelo"));
 }
@@ -525,7 +525,27 @@ fn test_meter_classification_by_pattern_not_subset() {
         Some("Decassílabo Heroico")
     );
 
-    // A real martelo verse still classifies as martelo.
+    // A tonic on the 5th syllable vetoes Martelo: these heroic Camões
+    // verses (1-3-5-6-10) must not come out as martelo.
+    for verso in [
+        "É querer estar preso por vontade",
+        "É servir a quem vence, o vencedor",
+    ] {
+        let esc = escandir_verso(verso);
+        assert_eq!(esc.esquema_tonico, vec![1, 3, 5, 6, 10], "'{verso}'");
+        assert_eq!(
+            esc.classificacao.as_deref(),
+            Some("Decassílabo Heroico"),
+            "'{verso}' deve ser heroico, não martelo"
+        );
+    }
+    assert_eq!(
+        classificar_ritmo(10, &[1, 3, 5, 6, 10]).as_deref(),
+        Some("Decassílabo Heroico")
+    );
+
+    // A real martelo verse (3-6-10, no tonic on the 5th) still
+    // classifies as martelo.
     let martelo = escandir_verso("O horizonte da serra a alvorecer");
     assert_eq!(martelo.esquema_tonico, vec![3, 6, 10]);
     assert_eq!(
