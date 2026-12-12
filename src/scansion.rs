@@ -342,7 +342,13 @@ pub fn escandir_verso_com_opcoes(
     }
 }
 
-/// Scans a single line/verse using standard default options.
+/// Scans a single line/verse using the standard default options.
+///
+/// The defaults match the configuration validated by the canonical corpus
+/// (`tests/corpus/gabarito_canonico.json`): punctuation does not block
+/// sinalefa (`elidir_pontuacao = true`), rising diphthongs are not forced
+/// into hiatus, and counting follows the Castilho rule. Use
+/// [`escandir_verso_com_opcoes`] to opt out explicitly.
 pub fn escandir_verso(linha: &str) -> EscansaoVerso {
-    escandir_verso_com_opcoes(linha, false, false, true)
+    escandir_verso_com_opcoes(linha, true, false, true)
 }

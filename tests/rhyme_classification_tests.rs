@@ -212,7 +212,7 @@ Sem a esperança de a merecer.";
 fn test_dafsa_ampla_vocabulario_geral_e_gabarito() {
     use joaju_lirica::morphology::consultar_lexico;
 
-    // Vocábulos do soneto Profana e outros poemas do gabarito que antes eram UNKNOWN:
+    // Vocábulos do gabarito canônico que antes eram UNKNOWN:
     let musa = consultar_lexico("musa").expect("musa deve constar na DAFSA ampla");
     assert!(musa.contains(PosMask::SUBSTANTIVO));
 
