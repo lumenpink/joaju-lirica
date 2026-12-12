@@ -6,7 +6,10 @@
 //! `Amor é fogo que arde sem se ver` ([2, 3, 4, 6, 10]) and
 //! `Transforma-se o amador na cousa amada` ([3, 6, 8, 10]) out of the
 //! Martelo label, which is reserved for the 3-6-10 pattern without
-//! competing tonics on 2, 4 or 8.
+//! competing tonics on 2, 4, 5 or 8. The 5th position vetoes Martelo
+//! because heroic verses such as Camões' `É querer estar preso por
+//! vontade` (tonics 1-3-5-6-10) carry a secondary stress right before
+//! the 6th-syllable tonic, which a true martelo never does.
 
 /// A named tonic pattern: required positions, competing positions that
 /// disqualify the pattern, and the label awarded when it wins.
@@ -41,7 +44,7 @@ const DECASYLLABLE_PATTERNS: &[TonicPattern] = &[
     TonicPattern {
         label: "Decassílabo Martelo",
         required: &[3, 6, 10],
-        competing: &[2, 4, 8],
+        competing: &[2, 4, 5, 8],
     },
     TonicPattern {
         label: "Decassílabo Sáfico",

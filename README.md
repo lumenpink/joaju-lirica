@@ -6,7 +6,7 @@ Portuguese verse.
 ## Canonical corpus (ground truth)
 
 Validation runs verse by verse against the canonical corpus
-(`tests/corpus/gabarito_canonico.json`): **62 poems, 628 verses and 125
+(`tests/corpus/gabarito_canonico.json`): **67 poems, 681 verses and 125
 declarative mutations**, from medieval Galician-Portuguese lyric to
 modernism and popular forms (cordel, repente, sonnet variants).
 
@@ -20,10 +20,17 @@ The corpus test is a ratchet, not an approximation metric:
   allowlist may only shrink.
 - The expected poetic form is asserted by name, with known form mismatches
   recorded in the same allowlist.
-- Current state: 38/62 poems scan at 100% and 578/628 verses are exact; the
-  remaining 50 deviations are the allowlist, classified by the #34 audit as
+- Current state: 48/67 poems scan at 100% and 645/681 verses are exact; the
+  remaining 36 deviations are the allowlist, classified by the #34 audit as
   engine limitations or poetic-license readings decided by the meter.
-  Corpus errors found by that audit were removed, not allowlisted.
+  Corpus errors found by that audit were removed, not allowlisted. The #34
+  expansion added three-vowel elision chains to the engine (17 deviations
+  fixed) and five corpus entries aimed at isolated phenomena: triple
+  chains with clitic bridge, hiatus/sinalefa minimal pairs, syneresis and
+  dieresis of rising diphthongs, lexical hiatus (`ainda`, `rainha`,
+  `bainha`) and popular forms (cordel sextilha, martelo agalopado
+  sentinels). Coverage by phenomenon is documented in
+  [docs/corpus-licensing.md](docs/corpus-licensing.md).
 
 The former `golden_50.json` corpus was removed: it duplicated a 51-poem
 subset of the canonical corpus with weaker assertions, so it validated
@@ -48,6 +55,13 @@ explicit options (`escandir_verso_com_opcoes`, `%%` directives) to opt out.
 - Phonological treatment of clitics: indivisible atonic contractions (`ao`,
   `aos`, `pro`, `pros`, `pra`, `pras`) and fusion of contiguous clitic
   chains (`Transforma-se o amador` becomes `se_o_a`).
+- Three-vowel elision chains: up to three vowel nuclei fuse, heterogeneous
+  timbres included, when the chain starts unstressed and the middle link
+  is an atonic clitic, article or conjunction, or the tonic copula `é`
+  (`poeta‿é‿um`, `afaga‿é‿a`, `venho‿a‿estranhar`), even ending in a
+  tonic lexical syllable (`serra‿a‿águia`). Function-word heads keep the
+  classical dialefa (`como | o acidente`); a tonic on the 5th syllable
+  vetoes the Martelo label, so heroic 1-3-5-6-10 verses stay heroic.
 - Canonical post-tonic syneresis: vowel clusters after a graphic accent
   (`etéreo`, `mágoa`, `glória`, `níveo`) treated as rising diphthongs.
 - Poetic form diagnosis: Petrarchan and Shakespearean sonnets, Camonian

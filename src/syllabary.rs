@@ -29,6 +29,12 @@ pub fn separar_silabas_com_spans(
         )];
     }
 
+    // Lexical hiatus in `ainda` and `-aindo` gerunds (`caindo`, `saindo`,
+    // `traindo`): the tonic `i` does not form a falling diphthong with
+    // the preceding `a` (a-in-da, ca-in-do), unlike `painel` (pai-nel).
+    // `rainha`/`bainha` already split by the `nh` rule below.
+    let hiato_ai_lexical = lower_limpa == "ainda" || lower_limpa.ends_with("aindo");
+
     let mut silabas = Vec::new();
     let mut inicio_byte = offset_base + chars[0].0;
     let mut texto_atual = String::new();
@@ -146,10 +152,14 @@ pub fn separar_silabas_com_spans(
                             None
                         };
                         let forma_hiato_nh = p2_lower == Some('n') && p3_lower == Some('h');
+                        let forma_hiato_ai_lexical = hiato_ai_lexical
+                            && to_lower(c) == 'a'
+                            && p2_lower == Some('n')
+                            && p3_lower == Some('d');
                         let forma_hiato_coda = matches!(p2_lower, Some('z' | 'r' | 'l' | 'm'))
                             && !p3_lower.is_some_and(is_vowel);
 
-                        if forma_hiato_nh || forma_hiato_coda {
+                        if forma_hiato_nh || forma_hiato_coda || forma_hiato_ai_lexical {
                             let fim_byte = offset_base + chars[i + 1].0;
                             silabas.push((texto_atual.clone(), inicio_byte..fim_byte));
                             texto_atual.clear();

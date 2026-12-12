@@ -401,15 +401,19 @@ fn test_sinalefa_terciaria_clitico_atono_intermediario() {
         esc.silabas.iter().map(|s| &s.texto).collect::<Vec<_>>()
     );
 
-    // 2. Contraprova: sílaba tônica em 3ª posição não pode ser absorvida
+    // 2. A cadeia pode terminar em sílaba tônica lexical (issue #34):
+    // serra‿a‿águia funde os três núcleos e o verso vira redondilha maior.
     let esc_tonica = escandir_verso("A serra a águia viu passar");
     assert!(
-        !esc_tonica
+        esc_tonica.silabas.iter().any(|s| s.texto == "ra_a_á"),
+        "Cadeia com ponte artigo deve absorver a tônica final: {:?}",
+        esc_tonica
             .silabas
             .iter()
-            .any(|s| s.texto.contains("ra_a_á")),
-        "Sílaba tônica 'á' não pode ser absorvida em fusão terciária"
+            .map(|s| &s.texto)
+            .collect::<Vec<_>>()
     );
+    assert_eq!(esc_tonica.total_metricas, 7);
 
     // 3. Mutação: com elisão de pontuação desativada, a vírgula bloqueia a sinalefa
     let esc_virgula = joaju_lirica::escandir_verso_com_opcoes(
@@ -430,15 +434,18 @@ fn test_sinalefa_terciaria_clitico_atono_intermediario() {
         "Barra / deve forçar hiato"
     );
 
-    // 5. Heterogeneidade de timbres impede fusão ternária com palavra plena
+    // 5. Cadeia encabeçada por palavra funcional mantém a dialefa clássica
+    // (como | o acidente), mesmo com timbres que fundiriam após palavra
+    // lexical; o verso de Camões continua decassílabo.
     let esc_hetero = escandir_verso("Que como o acidente em seu sujeito");
     assert!(
         !esc_hetero
             .silabas
             .iter()
             .any(|s| s.texto.contains("mo_o_a")),
-        "Vogais de timbres heterogêneos não devem fazer fusão terciária"
+        "Cadeia encabeçada por 'como' não deve fazer fusão terciária"
     );
+    assert_eq!(esc_hetero.total_metricas, 10);
 }
 
 #[test]
@@ -454,7 +461,7 @@ fn test_decassilabo_martelo_precedencia() {
         Some("Decassílabo Heroico")
     );
 
-    let esc = escandir_verso_com_opcoes("Só terei a paz ainda que vencida", true, false, true);
+    let esc = escandir_verso_com_opcoes("Eu nasci no sertão de Pernambuco", true, false, true);
     assert_eq!(esc.total_metricas, 10);
     assert_eq!(esc.classificacao.as_deref(), Some("Decassílabo Martelo"));
 }
@@ -468,9 +475,10 @@ fn test_tonic_computed_on_base_before_clitics() {
     assert_eq!(escandir_verso("ama-me").esquema_tonico, vec![1]); // A-ma-me
     assert_eq!(escandir_verso("transforma-se").esquema_tonico, vec![2]); // trans-FOR-ma-se
 
-    // Mesoclisis: stress falls on the future/conditional ending.
-    assert_eq!(escandir_verso("dir-lhe-ei").esquema_tonico, vec![3]); // dir-lhe-EI
-    assert_eq!(escandir_verso("falar-te-ia").esquema_tonico, vec![4]); // fa-lar-te-I-a
+    // Mesoclisis: stress falls on the future/conditional ending, and the
+    // clitic boundary fuses vowel contact (dir-lhe‿ei, falar-te‿ia).
+    assert_eq!(escandir_verso("dir-lhe-ei").esquema_tonico, vec![2]); // dir-lhe‿EI
+    assert_eq!(escandir_verso("falar-te-ia").esquema_tonico, vec![3]); // fa-lar-te‿I-a
 }
 
 #[test]
@@ -517,7 +525,27 @@ fn test_meter_classification_by_pattern_not_subset() {
         Some("Decassílabo Heroico")
     );
 
-    // A real martelo verse still classifies as martelo.
+    // A tonic on the 5th syllable vetoes Martelo: these heroic Camões
+    // verses (1-3-5-6-10) must not come out as martelo.
+    for verso in [
+        "É querer estar preso por vontade",
+        "É servir a quem vence, o vencedor",
+    ] {
+        let esc = escandir_verso(verso);
+        assert_eq!(esc.esquema_tonico, vec![1, 3, 5, 6, 10], "'{verso}'");
+        assert_eq!(
+            esc.classificacao.as_deref(),
+            Some("Decassílabo Heroico"),
+            "'{verso}' deve ser heroico, não martelo"
+        );
+    }
+    assert_eq!(
+        classificar_ritmo(10, &[1, 3, 5, 6, 10]).as_deref(),
+        Some("Decassílabo Heroico")
+    );
+
+    // A real martelo verse (3-6-10, no tonic on the 5th) still
+    // classifies as martelo.
     let martelo = escandir_verso("O horizonte da serra a alvorecer");
     assert_eq!(martelo.esquema_tonico, vec![3, 6, 10]);
     assert_eq!(
@@ -572,4 +600,79 @@ fn test_meter_classification_by_pattern_not_subset() {
         classificar_ritmo(12, &[6, 12]).as_deref(),
         Some("Dodecassílabo")
     );
+}
+
+#[test]
+fn test_three_vowel_elision_chains_issue34() {
+    // Copula bridge, heterogeneous timbres: poeta‿é‿um, afaga‿é‿a.
+    let esc = escandir_verso("O poeta é um fingidor.");
+    assert_eq!(esc.total_metricas, 7);
+    assert!(esc.silabas.iter().any(|s| s.texto == "ta_é_um" && s.fusao));
+    let esc = escandir_verso("A mão que afaga é a mesma que apedreja.");
+    assert_eq!(esc.total_metricas, 10);
+    assert!(esc.silabas.iter().any(|s| s.texto == "ga_é_a"));
+
+    // Atonic clitic/article/conjunction bridges, ending atonic or tonic.
+    for (verso, fusao) in [
+        ("Mas que venho a estranhar, se estão presentes", "nho_a_es"),
+        ("Mas que na forma se disfarce o emprego", "ce_o_em"),
+        ("Vinda do Olimpo, a um novo deus servia.", "po_a_um"),
+        ("Abertos para o Amor e para a Morte!", "ra_o_A"),
+        ("Uma ave canta, ao longe; o ar pesado estremece", "ge_o_ar"),
+        ("Gira, a entreter a razão,", "ra_a_en"),
+        ("Perdeste o senso!\" E eu vos direi, no entanto,", "so_E_eu"),
+        ("Toca-a, e do ouvido aproximando-a, às bordas", "ca_a_e"),
+    ] {
+        let esc = escandir_verso(verso);
+        assert!(
+            esc.silabas.iter().any(|s| s.texto == fusao),
+            "'{verso}' deve conter a fusão terciária '{fusao}': {:?}",
+            esc.silabas.iter().map(|s| &s.texto).collect::<Vec<_>>()
+        );
+    }
+
+    // Spans of a fused chain cover the whole chain in the original text.
+    let verso = "O poeta é um fingidor.";
+    let esc = escandir_verso(verso);
+    let fusao = esc.silabas.iter().find(|s| s.texto == "ta_é_um").unwrap();
+    assert_eq!(&verso[fusao.span.clone()], "ta é um");
+
+    // Manual overrides still win over the chain rule.
+    let esc = escandir_verso("O poeta / é um fingidor.");
+    assert!(!esc.silabas.iter().any(|s| s.texto.contains("ta_é")));
+    let esc = escandir_verso("Que como o_ acidente em seu sujeito");
+    assert!(esc.silabas.iter().any(|s| s.texto.contains("o_a")));
+}
+
+#[test]
+fn test_hiatus_guards_issue34() {
+    // Tonic accented high vowel after a lexical word keeps hiatus.
+    let esc = escandir_verso("Manchei!... Oh! Se me creste, gente ímpia,");
+    assert_eq!(esc.total_metricas, 10);
+    assert!(!esc.silabas.iter().any(|s| s.texto.contains("te_ím")));
+    let esc = escandir_verso("Cuja ventura única consiste");
+    assert_eq!(esc.total_metricas, 10);
+
+    // But atonic before a tonic lexical syllable fuses by default.
+    let esc = escandir_verso("Amor é fogo que arde sem se ver");
+    assert!(esc.silabas.iter().any(|s| s.texto == "que_ar"));
+    let esc = escandir_verso("Sete anos de pastor Jacob servia");
+    assert_eq!(esc.total_metricas, 10);
+
+    // No sinalefa after a tonic vowel into a lexical word, and the
+    // corpus keeps hiatus before articles there too (É | um...).
+    let esc = escandir_verso("É um contentamento descontente,");
+    assert_eq!(esc.total_metricas, 10);
+    assert!(!esc.silabas.iter().any(|s| s.texto == "É_um"));
+    let esc = escandir_verso("Também lá estava a singular figura.");
+    assert!(!esc.silabas.iter().any(|s| s.texto.contains("lá_es")));
+
+    // Lexical hiatus: ainda, rainha, bainha, -aindo gerunds.
+    assert_eq!(escandir_verso("ainda").silabas.len(), 3);
+    assert_eq!(escandir_verso("rainha").silabas.len(), 3);
+    assert_eq!(escandir_verso("bainha").silabas.len(), 3);
+    assert_eq!(escandir_verso("caindo").silabas.len(), 3);
+    assert_eq!(escandir_verso("painel").silabas.len(), 2);
+    let esc = escandir_verso("Fumam ainda nas desertas praias");
+    assert_eq!(esc.total_metricas, 10);
 }

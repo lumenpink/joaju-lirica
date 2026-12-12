@@ -4,7 +4,7 @@ use crate::phonotactics::*;
 use std::ops::Range;
 
 /// Enclitic/mesoclitic pronoun segments that never carry the word stress.
-const CLITIC_SEGMENTS: &[&str] = &[
+pub(crate) const CLITIC_SEGMENTS: &[&str] = &[
     "me", "te", "se", "lhe", "lhes", "nos", "vos", "o", "a", "os", "as", "lo", "la", "los", "las",
     "no", "na", "nas",
 ];
