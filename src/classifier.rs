@@ -152,3 +152,32 @@ pub fn icone_metro(classificacao: &str) -> &'static str {
         _ => "🪶",
     }
 }
+
+/// Stable machine-readable code for a metric classification label.
+///
+/// Codes are part of the JSON contract (see `docs/json-contract.md`):
+/// they never change spelling within a schema major version, unlike the
+/// Portuguese display labels. Unknown labels map to `"forma_livre"`.
+pub fn codigo_metro(classificacao: &str) -> &'static str {
+    match classificacao {
+        "Monossílabo" => "monossilabo",
+        "Dissílabo" => "dissilabo",
+        "Trissílabo" => "trissilabo",
+        "Tetrassílabo" => "tetrassilabo",
+        "Pentassílabo" => "pentassilabo",
+        "Redondilha Menor" => "redondilha_menor",
+        "Hexassílabo" => "hexassilabo",
+        "Heptassílabo" => "heptassilabo",
+        "Redondilha Maior" => "redondilha_maior",
+        "Octossílabo" => "octossilabo",
+        "Eneassílabo" => "eneassilabo",
+        "Decassílabo" => "decassilabo",
+        "Decassílabo Heroico" => "decassilabo_heroico",
+        "Decassílabo Sáfico" => "decassilabo_safico",
+        "Decassílabo Martelo" => "decassilabo_martelo",
+        "Hendecassílabo" => "hendecassilabo",
+        "Dodecassílabo" => "dodecassilabo",
+        "Alexandrino Clássico" => "alexandrino_classico",
+        _ => "forma_livre",
+    }
+}

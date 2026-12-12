@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use super::cliches::verificar_cliche;
 use super::clitics::descolar_enclise;
 use super::dafsa::consultar_lexico;
-use super::lookback::desambiguar_por_contexto;
 use super::pos_mask::PosMask;
+use super::resolver::desambiguar_lookback_ampliado;
 use super::suffixes::inferir_por_sufixo;
 use crate::rhyme::analisar_esquema_rimas;
 
@@ -174,12 +174,14 @@ pub fn extrair_token_rimante(linha: &str, _num_linha: usize) -> TokenRimante {
         }
     }
 
-    // Estágio 3: Desambiguação por Retroanálise (Lookback)
-    if pos.is_ambiguous() {
-        let (pos_resolvida, regra_ctx) = desambiguar_por_contexto(&base_verbal, pos, anteriores);
+    // Estágio 3: Desambiguação por retroanálise ampliada (janela T-1..T-3,
+    // absorvida do lirica em #28; superconjunto das regras T-1/T-2).
+    if pos.is_ambiguous() && !anteriores.is_empty() {
+        let (pos_resolvida, regra_ctx) =
+            desambiguar_lookback_ampliado(&base_verbal, pos, anteriores);
         if let Some(r) = regra_ctx {
             pos = pos_resolvida;
-            regra = Some(r.to_string());
+            regra = Some(r);
         }
     }
 

@@ -965,3 +965,219 @@ fn comparar_esquemas(esquema: &str, padrao: &str) -> f32 {
 
     (matches as f32 / max_len as f32).clamp(0.0, 1.0)
 }
+
+/// Fraction (0.0..=1.0) of verse pairs whose rhyme-equality relation in
+/// `esquema` matches the target pattern, invariant under letter renaming.
+/// Verses without a rhyme letter (`-`, `X`, space) only match target
+/// positions that are also unrhymed (`X`).
+fn fracao_esquema(esquema: &str, alvo: &str) -> f64 {
+    let esc: Vec<char> = esquema.chars().filter(|c| !c.is_whitespace()).collect();
+    let alvo: Vec<char> = alvo.chars().collect();
+    if esc.len() != alvo.len() || alvo.is_empty() {
+        return 0.0;
+    }
+    let rhymed = |c: char| !matches!(c, '-' | 'X' | 'x');
+    let (mut ok, mut total) = (0usize, 0usize);
+    for i in 0..alvo.len() {
+        for j in (i + 1)..alvo.len() {
+            total += 1;
+            let alvo_igual = alvo[i] == alvo[j] && rhymed(alvo[i]);
+            let esc_igual = esc[i] == esc[j] && rhymed(esc[i]);
+            if alvo_igual == esc_igual {
+                ok += 1;
+            }
+        }
+    }
+    if total == 0 {
+        0.0
+    } else {
+        ok as f64 / total as f64
+    }
+}
+
+/// Fraction of verses whose metric count is in `aceitas`.
+fn fracao_metrica(poema: &Poema, aceitas: &[usize]) -> f64 {
+    if poema.versos.is_empty() {
+        return 0.0;
+    }
+    let ok = poema
+        .versos
+        .iter()
+        .filter(|v| aceitas.contains(&v.total_metricas))
+        .count();
+    ok as f64 / poema.versos.len() as f64
+}
+
+/// Derived confidence: weighted mean of verified criteria, as a percent.
+/// This replaces the fixed invented 95% the lirica interface used to
+/// report for popular forms (issue #28): the number only claims the
+/// criteria that were actually checked, each weighted as documented at
+/// the call site.
+fn confianca_derivada(criterios: &[(f64, f64)]) -> u8 {
+    let peso_total: f64 = criterios.iter().map(|(p, _)| p).sum();
+    if peso_total == 0.0 {
+        return 0;
+    }
+    let soma: f64 = criterios.iter().map(|(p, f)| p * f.clamp(0.0, 1.0)).sum();
+    (100.0 * soma / peso_total).round().clamp(0.0, 100.0) as u8
+}
+
+/// Evaluates classical forms plus the Brazilian popular forms absorbed
+/// from the lirica interface (issue #28): Galope à Beira-Mar, Pajada
+/// Gaúcha (Décima Campeira) and Folheto de Cordel in chained sextilhas.
+///
+/// Unlike the lirica original, detection verifies every claimed
+/// criterion — verse count, per-verse meter, rhyme scheme against the
+/// canonical pattern, refrain/lexicon — and `confianca_percentual` is
+/// the weighted fraction of criteria actually verified, never a fixed
+/// constant. Observations only assert what was checked. A popular form
+/// is only reported when its defining marker is present (refrain,
+/// campeiro lexicon, or chained sextilha layout) and the derived
+/// confidence reaches 50; otherwise the classical evaluator decides.
+pub fn avaliar_forma_poetica_expandida(poema: &Poema) -> Option<DiagnosticoForma> {
+    let total_versos = poema.versos.len();
+    if total_versos == 0 {
+        return None;
+    }
+    let esquema = poema.esquema_rima.clone().unwrap_or_default();
+
+    // 1. Galope à Beira-Mar: décima (10/11 sílabas), refrão "beira do mar",
+    //    rimas ABBAACCDDC. Pesos: refrão 40, métrica 30, esquema 30.
+    if total_versos == 10 {
+        if let Some(ultimo) = poema.linhas_originais.last() {
+            let u = ultimo.to_lowercase();
+            let refrao =
+                u.contains("beira do mar") || u.contains("beira-mar") || u.contains("beiramar");
+            if refrao {
+                let f_metrica = fracao_metrica(poema, &[10, 11]);
+                let f_esquema = fracao_esquema(&esquema, "ABBAACCDDC");
+                let confianca =
+                    confianca_derivada(&[(40.0, 1.0), (30.0, f_metrica), (30.0, f_esquema)]);
+                if confianca >= 50 {
+                    return Some(DiagnosticoForma {
+                        nome: "Galope à Beira-Mar".to_string(),
+                        confianca_percentual: confianca,
+                        descricao: "Forma virtuosística da cantoria e do repente nordestino em décimas com ritmo galopante e refrão obrigatório à beira do mar.".to_string(),
+                        padrao_esperado: "Décima de 10 versos (10 ou 11 sílabas), rimas ABBAACCDDC com terminação em 'beira do mar'".to_string(),
+                        estrutura_detectada: format!("10 versos = {} versos", total_versos),
+                        observacoes: vec![
+                            "Refrão canônico de encerramento ('beira do mar') identificado no 10º verso.".to_string(),
+                            format!(
+                                "Métrica de 10/11 sílabas em {:.0}% dos versos; esquema ABBAACCDDC verificado em {:.0}% dos pares.",
+                                f_metrica * 100.0,
+                                f_esquema * 100.0
+                            ),
+                        ],
+                    });
+                }
+            }
+        }
+    }
+
+    // 2. Pajada Gaúcha (Décima Campeira): 10 versos em redondilha maior,
+    //    rimas ABBAACCDDC, léxico campeiro. Pesos: léxico 20, métrica 40,
+    //    esquema 40. O léxico sozinho não sustenta o diagnóstico.
+    if total_versos == 10 {
+        let texto = poema.linhas_originais.join(" ").to_lowercase();
+        let lexico = [
+            "gaucho", "gaúch", "campeir", "pajada", "mission", "guitarra", "pampa",
+        ]
+        .iter()
+        .any(|t| texto.contains(t));
+        if lexico {
+            let f_metrica = fracao_metrica(poema, &[7]);
+            let f_esquema = fracao_esquema(&esquema, "ABBAACCDDC");
+            let confianca =
+                confianca_derivada(&[(20.0, 1.0), (40.0, f_metrica), (40.0, f_esquema)]);
+            if confianca >= 50 {
+                return Some(DiagnosticoForma {
+                    nome: "Pajada Gaúcha (Décima Campeira)".to_string(),
+                    confianca_percentual: confianca,
+                    descricao: "Forma poética tradicional e de improviso da cultura gauchesca em Redondilha Maior (7 sílabas), imortalizada por Jayme Caetano Braun.".to_string(),
+                    padrao_esperado: "Décima de 10 versos em Redondilha Maior (7 sílabas), rimas espinelianas ABBAACCDDC".to_string(),
+                    estrutura_detectada: format!("10 versos = {} versos", total_versos),
+                    observacoes: vec![
+                        format!(
+                            "Léxico campeiro presente; redondilha maior em {:.0}% dos versos; esquema ABBAACCDDC verificado em {:.0}% dos pares.",
+                            f_metrica * 100.0,
+                            f_esquema * 100.0
+                        ),
+                    ],
+                });
+            }
+        }
+    }
+
+    // 3. Folheto de Cordel: sextilhas encadeadas em redondilha maior,
+    //    rimas XAXAXA por estrofe. Pesos: layout 40, métrica 30, rimas 30.
+    let num_estrofes = poema.estrofes.len();
+    if num_estrofes >= 2 && poema.estrofes.iter().all(|e| e.versos.len() == 6) {
+        let f_metrica = fracao_metrica(poema, &[7]);
+        // Esquema global é concatenação por estrofe; compara estrofe a estrofe.
+        let letras: Vec<char> = esquema.chars().filter(|c| !c.is_whitespace()).collect();
+        let f_rimas = if letras.len() == total_versos {
+            let soma: f64 = letras
+                .chunks(6)
+                .map(|c| fracao_esquema(&c.iter().collect::<String>(), "XAXAXA"))
+                .sum();
+            soma / num_estrofes as f64
+        } else {
+            0.0
+        };
+        let confianca = confianca_derivada(&[(40.0, 1.0), (30.0, f_metrica), (30.0, f_rimas)]);
+        if confianca >= 50 {
+            let mut observacoes = vec![format!(
+                "Sequência encadeada de {} sextilhas; redondilha maior em {:.0}% dos versos; rimas pares (XAXAXA) verificadas em {:.0}% dos pares.",
+                num_estrofes,
+                f_metrica * 100.0,
+                f_rimas * 100.0
+            )];
+            if num_estrofes == 32 {
+                observacoes.push(
+                    "Folheto de Cordel canônico de 8 páginas (padrão tipográfico clássico de 32 estrofes in-octavo)."
+                        .to_string(),
+                );
+            }
+            return Some(DiagnosticoForma {
+                nome: if num_estrofes == 32 {
+                    "Folheto de Cordel (32 Estrofes Canônicas)".to_string()
+                } else {
+                    "Folheto de Cordel (Sextilhas Encadeadas)".to_string()
+                },
+                confianca_percentual: confianca,
+                descricao: "Narrativa lírica e épica tradicional da literatura de cordel brasileira, estruturada em sextilhas encadeadas.".to_string(),
+                padrao_esperado: "Sextilhas de 6 versos em Redondilha Maior (7 sílabas), rimas ABCBDB ou XAXBXB".to_string(),
+                estrutura_detectada: format!(
+                    "{} estrofes de 6 versos = {} versos",
+                    num_estrofes, total_versos
+                ),
+                observacoes,
+            });
+        }
+    }
+
+    avaliar_forma_poetica(poema)
+}
+
+/// Stable machine-readable code for a poetic-form name, for the JSON
+/// contract. Unknown names map to `"outra"`.
+pub fn codigo_forma(nome: &str) -> &'static str {
+    match nome {
+        "Décima Espinela" => "decima_espinela",
+        "Soneto Italiano (Petrarquiano)" => "soneto_italiano",
+        "Soneto Inglês (Shakespeariano)" => "soneto_ingles",
+        "Soneto Inglês (Spenseriano)" => "soneto_spenseriano",
+        "Martelo Agalopado" => "martelo_agalopado",
+        "Oitava Camoniana (Rima Real)" => "oitava_camoniana",
+        "Sextilha de Cordel" => "sextilha_cordel",
+        "Quadra / Trova Popular" => "quadra_trova_popular",
+        "Haicai" => "haicai",
+        "Sonetilha (Sonetino)" => "sonetilha",
+        "Septilha de Cordel" => "septilha_cordel",
+        "Galope à Beira-Mar" => "galope_beira_mar",
+        "Pajada Gaúcha (Décima Campeira)" => "pajada_gaucha",
+        "Folheto de Cordel (Sextilhas Encadeadas)" => "folheto_cordel",
+        "Folheto de Cordel (32 Estrofes Canônicas)" => "folheto_cordel_32",
+        _ => "outra",
+    }
+}
