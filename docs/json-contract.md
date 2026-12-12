@@ -56,7 +56,7 @@ echoed `titulo`/`autor` and the effective `config`.
 ```json
 {
   "schema_version": "1.1",
-  "engine_version": "1.0.1-dev.15+20261212.f5d060c",
+  "engine_version": "1.0.1-dev.16+20261212.7a336fa",
   "titulo": null,
   "autor": null,
   "config": { "elidir_pontuacao": true, "dierese_crescente": false,
