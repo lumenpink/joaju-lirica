@@ -19,7 +19,7 @@ pub use block::{
     parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError, ModoSaida, Poema,
     PoemaConfig,
 };
-pub use classifier::{classificar_ritmo, icone_metro};
+pub use classifier::{classificar_ritmo, classificar_ritmo_com_fronteiras, icone_metro};
 pub use morphology::{
     avaliar_par_rima, classificar_rimas_poema, extrair_token_rimante, EstrofeRimas,
     IndeterminadoMotivo, JustificativaAuditoria, ParRimaAvaliado, PosMask, QualidadeRima,

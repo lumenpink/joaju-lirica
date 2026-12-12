@@ -1,18 +1,35 @@
-//! Módulo para identificação e descolamento de pronomes enclíticos e mesoclíticos.
+//! Identification and detachment of enclitic and mesoclitic pronouns.
 
 const CLITICOS: &[&str] = &[
     "me", "te", "se", "lhe", "lhes", "nos", "vos", "o", "a", "os", "as", "lo", "la", "los", "las",
     "no", "na", "nos", "nas",
 ];
 
-/// Descola o pronome enclítico de uma palavra verbal, normalizando a base.
-/// Retorna `(base_normalizada, Some(clitico), true)` ou `(palavra_original, None, false)`.
+/// Future/conditional endings that follow the pronoun in mesoclisis
+/// (`dir-lhe-ei`, `falar-te-ia`).
+const MESOCLITIC_ENDINGS: &[&str] = &[
+    "ei", "ás", "á", "emos", "eis", "ão", "ia", "ias", "íamos", "íeis", "iam",
+];
+
+/// Detaches an enclitic or mesoclitic pronoun from a verb form, normalizing
+/// the base. Returns `(normalized_base, Some(clitic), true)` or
+/// `(original_word, None, false)`.
+///
+/// Mesoclisis (`dir-lhe-ei`) is detached by removing the middle pronoun and
+/// rejoining stem and ending (`direi`, normalized to the lemma `dizer`).
 pub fn descolar_enclise(palavra: &str) -> (String, Option<String>, bool) {
     let lower = palavra.to_lowercase();
     let parts: Vec<&str> = lower.split('-').collect();
 
     if parts.len() < 2 {
         return (palavra.to_string(), None, false);
+    }
+
+    // Mesoclisis: stem + clitic + future/conditional ending.
+    if parts.len() == 3 && CLITICOS.contains(&parts[1]) && MESOCLITIC_ENDINGS.contains(&parts[2]) {
+        let rejoined = format!("{}{}", parts[0], parts[2]);
+        let base_normalizada = normalizar_radical_verbal(&rejoined);
+        return (base_normalizada, Some(parts[1].to_string()), true);
     }
 
     let clitico = parts.last().unwrap();
@@ -27,10 +44,18 @@ pub fn descolar_enclise(palavra: &str) -> (String, Option<String>, bool) {
 }
 
 fn normalizar_radical_verbal(radical: &str) -> String {
-    // Casos especiais de formas e lemas irregulares frequentes
+    // Frequent irregular forms and lemmas, including the rejoined
+    // mesoclitic futures of dizer/fazer/trazer.
     match radical {
-        "diz" => return "dizer".to_string(),
-        "faz" => return "fazer".to_string(),
+        "diz" | "direi" | "diria" | "dirás" | "dirá" | "diremos" | "direis" | "dirão" => {
+            return "dizer".to_string()
+        }
+        "faz" | "farei" | "faria" | "farás" | "fará" | "faremos" | "fareis" | "farão" => {
+            return "fazer".to_string()
+        }
+        "trarei" | "traria" | "trarás" | "trará" | "traremos" | "trareis" | "trarão" => {
+            return "trazer".to_string()
+        }
         "tem" => return "ter".to_string(),
         "vai" => return "ir".to_string(),
         "vê" => return "ver".to_string(),
@@ -39,7 +64,8 @@ fn normalizar_radical_verbal(radical: &str) -> String {
         _ => {}
     }
 
-    // Regras de apócope r/s/z perante lo/la/los/las
+    // Apocope of r/s/z before lo/la/los/las leaves a stressed final vowel
+    // that maps back to the infinitive ending.
     if radical.ends_with('á') {
         let mut s = radical[..radical.len() - 'á'.len_utf8()].to_string();
         s.push_str("ar");

@@ -435,3 +435,118 @@ fn test_decassilabo_martelo_precedencia() {
     assert_eq!(esc.total_metricas, 10);
     assert_eq!(esc.classificacao.as_deref(), Some("Decassílabo Martelo"));
 }
+
+#[test]
+fn test_tonic_computed_on_base_before_clitics() {
+    // Enclisis: stress belongs to the verb base, never to the pronoun.
+    assert_eq!(escandir_verso("fala-me").esquema_tonico, vec![1]); // FA-la-me
+    assert_eq!(escandir_verso("cantando-lhe").esquema_tonico, vec![2]); // can-TAN-do-lhe
+    assert_eq!(escandir_verso("guia-me").esquema_tonico, vec![1]); // GUI-a-me
+    assert_eq!(escandir_verso("ama-me").esquema_tonico, vec![1]); // A-ma-me
+    assert_eq!(escandir_verso("transforma-se").esquema_tonico, vec![2]); // trans-FOR-ma-se
+
+    // Mesoclisis: stress falls on the future/conditional ending.
+    assert_eq!(escandir_verso("dir-lhe-ei").esquema_tonico, vec![3]); // dir-lhe-EI
+    assert_eq!(escandir_verso("falar-te-ia").esquema_tonico, vec![4]); // fa-lar-te-I-a
+}
+
+#[test]
+fn test_unstressed_a_crase_and_function_words() {
+    // à/às are unstressed contractions, like ao/aos.
+    assert!(escandir_verso("à").esquema_tonico.is_empty());
+    assert!(escandir_verso("às").esquema_tonico.is_empty());
+    let esc = escandir_verso("sento à mesa");
+    assert_eq!(esc.esquema_tonico, vec![1, 3]); // SEN-to à ME-sa
+
+    // Polysyllabic function words carry no metric prominence.
+    let esc = escandir_verso("para ti pelo caminho");
+    assert_eq!(esc.esquema_tonico, vec![3, 7]); // para TI pelo ca-MI-nho
+    let esc = escandir_verso("sobre a mesa entre nós");
+    // so-bre_a ME-sa_en-tre NÓS: only mesa and nós are tonic.
+    assert_eq!(esc.esquema_tonico, vec![3, 6]);
+}
+
+#[test]
+fn test_elision_apostrophe_is_not_a_stress_marker() {
+    // Poetic elision spelling must not produce spurious tonics.
+    assert_eq!(escandir_verso("p'ra chamar").esquema_tonico, vec![3]);
+    assert_eq!(escandir_verso("minh'alma canta").esquema_tonico, vec![2, 4]);
+    assert_eq!(escandir_verso("n'alma").esquema_tonico, vec![1]);
+
+    // The manual marker (apostrophe after a vowel) keeps working.
+    assert_eq!(escandir_verso("que'").esquema_tonico, vec![1]);
+    assert_eq!(escandir_verso("fogo'").esquema_tonico, vec![2]);
+    assert_eq!(escandir_verso("a'mor").esquema_tonico, vec![1]);
+}
+
+#[test]
+fn test_meter_classification_by_pattern_not_subset() {
+    use joaju_lirica::{classificar_ritmo, classificar_ritmo_com_fronteiras};
+
+    // Camões sonnet verses are heroic, not martelo: competing tonics on
+    // 2/4 ("Amor é fogo...") and on 8 ("Transforma-se...") disqualify the
+    // 3-6-10 pattern even though 3, 6 and 10 are present.
+    let amor = escandir_verso("Amor é fogo que arde sem se ver");
+    assert_eq!(amor.classificacao.as_deref(), Some("Decassílabo Heroico"));
+    let transforma = escandir_verso("Transforma-se o amador na cousa amada");
+    assert_eq!(
+        transforma.classificacao.as_deref(),
+        Some("Decassílabo Heroico")
+    );
+
+    // A real martelo verse still classifies as martelo.
+    let martelo = escandir_verso("O horizonte da serra a alvorecer");
+    assert_eq!(martelo.esquema_tonico, vec![3, 6, 10]);
+    assert_eq!(
+        martelo.classificacao.as_deref(),
+        Some("Decassílabo Martelo")
+    );
+
+    // Sáfico requires the full 4-8-10 pattern; 4+10 alone is a plain
+    // decasyllable, and a tonic on 6 makes it heroic.
+    assert_eq!(
+        classificar_ritmo(10, &[4, 8, 10]).as_deref(),
+        Some("Decassílabo Sáfico")
+    );
+    assert_eq!(
+        classificar_ritmo(10, &[4, 10]).as_deref(),
+        Some("Decassílabo")
+    );
+    assert_eq!(
+        classificar_ritmo(10, &[4, 6, 8, 10]).as_deref(),
+        Some("Decassílabo Heroico")
+    );
+
+    // Redondilhas require a tonic pattern, not just the syllable count.
+    assert_eq!(
+        classificar_ritmo(7, &[3, 5, 7]).as_deref(),
+        Some("Redondilha Maior")
+    );
+    assert_eq!(
+        classificar_ritmo(7, &[2, 4, 7]).as_deref(),
+        Some("Heptassílabo")
+    );
+    assert_eq!(
+        classificar_ritmo(5, &[2, 5]).as_deref(),
+        Some("Redondilha Menor")
+    );
+    assert_eq!(
+        classificar_ritmo(5, &[1, 4, 5]).as_deref(),
+        Some("Pentassílabo")
+    );
+
+    // Alexandrine requires tonics on 6 and 12 plus a caesura: a word
+    // boundary after the 6th metric syllable.
+    assert_eq!(
+        classificar_ritmo_com_fronteiras(12, &[6, 12], &[6, 12]).as_deref(),
+        Some("Alexandrino Clássico")
+    );
+    assert_eq!(
+        classificar_ritmo_com_fronteiras(12, &[6, 12], &[5, 12]).as_deref(),
+        Some("Dodecassílabo")
+    );
+    assert_eq!(
+        classificar_ritmo(12, &[6, 12]).as_deref(),
+        Some("Dodecassílabo")
+    );
+}
