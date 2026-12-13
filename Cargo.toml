@@ -1,9 +1,9 @@
 [package]
 name = "joaju-lirica"
-version = "1.0.1-dev.18+20261212.b31f6b9"
+version = "1.0.1-dev.19+20261213.1eaca43"
 edition = "2021"
 description = "Deterministic poetic scansion and rhythm analysis engine in Rust for Portuguese verse"
-license = "Apache-2.0"
+license = "Apache-2.0 AND LGPLLR"
 repository = "https://codeberg.org/lumenpink/joaju-lirica"
 homepage = "https://codeberg.org/lumenpink/joaju-lirica"
 documentation = "https://docs.rs/joaju-lirica"
@@ -11,6 +11,10 @@ readme = "README.md"
 keywords = ["poetry", "scansion", "rhythm", "typst", "linguistics"]
 categories = ["text-processing", "parsing", "command-line-utilities"]
 authors = ["Lumen Pink <hi@lumen.pink>"]
+# The 16 MB dataset source stays in the repository (LGPLLR source
+# availability, docs/lexicon-provenance.md); the crate ships the compiled
+# blob plus LICENSES/ instead of duplicating the TSV in every package.
+exclude = ["scripts/lexicon_entries.tsv", "scripts/.sources/**"]
 
 [dependencies]
 fst = { version = "0.4", default-features = false }

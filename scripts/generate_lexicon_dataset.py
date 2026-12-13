@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
 """
-Gera o dataset consolidado de léxico morfológico para o Lirica / joaju-lirica.
-Combina:
-- Tabela Canônica e classes fechadas
-- MorphoBr (substantivos, adjetivos, verbos e advérbios fletidos para o vocabulário geral)
-- Vocabulary from the 62-poem canonical corpus (gabarito_canonico.json)
-- DELAS (lemas e categorias canônicas)
+Generate the consolidated morphological lexicon dataset for joaju-lirica.
+Build-time only; Python is not a runtime dependency.
 
-Saída: scripts/lexicon_entries.tsv
+Sources, pinned (see docs/lexicon-provenance.md):
+- Hand-curated canonical table and closed classes (this project, Apache-2.0)
+- DELAS lemmas from the Unitex-PB dictionary (NILC/USP), via the
+  datasets-br/unitex-pt-br mirror at a pinned commit. The DELAS-derived
+  portion is distributed under the LGPLLR; see LICENSES/LGPLLR.txt and
+  LICENSES/NOTICE-lexicon.md.
+- MorphoBr full forms (Apache-2.0), release asset pinned by version and
+  SHA-256.
+- Vocabulary of the canonical corpus (gabarito_canonico.json)
+
+Downloads land in scripts/.sources/ (gitignored) and are verified.
+Any source failure is fatal: a partial lexicon must never be generated
+silently.
+
+Output: scripts/lexicon_entries.tsv (committed; the dataset source)
 """
 
 import csv
-import glob
 import io
 import json
 import os
 import re
-import subprocess
+import gzip
+import hashlib
 import sys
 import urllib.request
 
@@ -44,6 +54,21 @@ MASK_NAMES = {
     "INTERJEICAO": MASK_INTERJEICAO,
     "NUMERAL": MASK_NUMERAL,
 }
+
+DELAS_MIRROR_COMMIT = "e361443535058ca0c031ded21817078220913243"
+DELAS_CSV_URL = (
+    "https://raw.githubusercontent.com/datasets-br/unitex-pt-br/"
+    f"{DELAS_MIRROR_COMMIT}/data/mirror/DELAS.csv"
+)
+MORPHOBR_RELEASE = "v2026.11"
+MORPHOBR_TSV_URL = (
+    "https://github.com/LR-POR/MorphoBr/releases/download/"
+    f"{MORPHOBR_RELEASE}/morphobr.tsv.gz"
+)
+MORPHOBR_TSV_SHA256 = (
+    "0a7fc8a15d59e0046a4a232725902f9a344224b33d4154134ad71e1ff264748c"
+)
+SOURCES_DIR = os.path.join("scripts", ".sources")
 
 lexicon = {}
 
@@ -74,10 +99,9 @@ if os.path.exists(dafsa_path):
 
 # 2. Carregar DELAS.csv (Lemas canônicos)
 delas_lemmas = set()
-delas_csv_url = "https://raw.githubusercontent.com/datasets-br/unitex-pt-br/master/data/mirror/DELAS.csv"
-print("2. Baixando e processando DELAS.csv...")
+print(f"2. Baixando e processando DELAS.csv (mirror @ {DELAS_MIRROR_COMMIT[:12]})...")
 try:
-    req = urllib.request.urlopen(delas_csv_url)
+    req = urllib.request.urlopen(DELAS_CSV_URL)
     reader = csv.reader(io.StringIO(req.read().decode("utf-8")))
     for row in reader:
         if len(row) >= 2:
@@ -109,7 +133,7 @@ try:
                 add_word(form, mask)
     print(f"   DELAS processado: {len(delas_lemmas)} lemas.")
 except Exception as e:
-    print(f"   Aviso: erro ao carregar DELAS.csv: {e}")
+    sys.exit(f"ERRO FATAL: não foi possível carregar DELAS.csv pinado: {e}")
 
 # 3. Extrair todas as palavras do Gabarito Canônico
 gabarito_path = "tests/corpus/gabarito_canonico.json"
@@ -126,30 +150,52 @@ if os.path.exists(gabarito_path):
 
 target_lemmas = delas_lemmas | corpus_words
 
-# 4. Processar MorphoBr (/tmp/morphobr/)
-morphobr_dir = "/tmp/morphobr"
-if os.path.exists(morphobr_dir):
-    print("4. Indexando morfologia ampla do MorphoBr...")
-    
-    def process_morphobr(pattern, mask):
-        count = 0
-        for path in sorted(glob.glob(pattern)):
-            with open(path, encoding="utf-8", errors="ignore") as fp:
-                for line in fp:
-                    parts = line.strip().split("\t")
-                    if len(parts) >= 2:
-                        form = parts[0].lower()
-                        lemma = parts[1].split("+")[0].lower()
-                        if lemma in target_lemmas or form in target_lemmas:
-                            add_word(form, mask)
-                            count += 1
-        return count
-
-    n_adv = process_morphobr(f"{morphobr_dir}/adverbs/*.dict", MASK_ADVERBIO)
-    n_adj = process_morphobr(f"{morphobr_dir}/adjectives/*.dict", MASK_ADJETIVO)
-    n_noun = process_morphobr(f"{morphobr_dir}/nouns/*.dict", MASK_SUBSTANTIVO)
-    n_verb = process_morphobr(f"{morphobr_dir}/verbs/*.dict", MASK_VERBO)
-    print(f"   MorphoBr integrado: {n_adv} adv, {n_adj} adj, {n_noun} subs, {n_verb} verbos.")
+# 4. Processar MorphoBr (release pinada, formas plenas)
+print(f"4. Indexando morfologia ampla do MorphoBr {MORPHOBR_RELEASE}...")
+os.makedirs(SOURCES_DIR, exist_ok=True)
+morphobr_gz = os.path.join(SOURCES_DIR, f"morphobr-{MORPHOBR_RELEASE}.tsv.gz")
+if not os.path.exists(morphobr_gz):
+    print(f"   Baixando {MORPHOBR_TSV_URL} ...")
+    try:
+        urllib.request.urlretrieve(MORPHOBR_TSV_URL, morphobr_gz)
+    except Exception as e:
+        sys.exit(f"ERRO FATAL: download do MorphoBr falhou: {e}")
+digest = hashlib.sha256()
+with open(morphobr_gz, "rb") as fp:
+    for chunk in iter(lambda: fp.read(1 << 20), b""):
+        digest.update(chunk)
+if digest.hexdigest() != MORPHOBR_TSV_SHA256:
+    sys.exit(
+        "ERRO FATAL: SHA-256 do MorphoBr não confere "
+        f"({digest.hexdigest()} != {MORPHOBR_TSV_SHA256}); "
+        "apague scripts/.sources/ e tente de novo."
+    )
+TAG_MASKS = {
+    "N": MASK_SUBSTANTIVO,
+    "V": MASK_VERBO,
+    "A": MASK_ADJETIVO,
+    "ADV": MASK_ADVERBIO,
+}
+counts = {tag: 0 for tag in TAG_MASKS}
+with gzip.open(morphobr_gz, "rt", encoding="utf-8", errors="ignore") as fp:
+    for line in fp:
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) < 2:
+            continue
+        form = parts[0].lower()
+        analysis = parts[1]
+        lemma = analysis.split("+")[0].lower()
+        fields = analysis.split("+")
+        if len(fields) < 2 or fields[1] not in TAG_MASKS:
+            continue
+        if lemma in target_lemmas or form in target_lemmas:
+            add_word(form, TAG_MASKS[fields[1]])
+            counts[fields[1]] += 1
+print(
+    "   MorphoBr integrado: "
+    f"{counts['ADV']} adv, {counts['A']} adj, "
+    f"{counts['N']} subs, {counts['V']} verbos."
+)
 
 # 5. Adicionar classes fechadas e vocábulos poéticos/históricos específicos do corpus
 CURATED_EXPLICIT = {

@@ -10,6 +10,8 @@
 *.tmp
 *.log
 *.tsv
+!scripts/lexicon_entries.tsv
+scripts/.sources/
 .DS_Store
 
 # Metadados de agentes locais

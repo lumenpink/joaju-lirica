@@ -90,7 +90,7 @@ autonomous and transfeminist software, maintained by
 
 - GOST version: `3.0`
 - Declared languages: `rust,shell`
-- License: `Apache-2.0`
+- License: `Apache-2.0` (code); lexicon dataset includes LGPLLR data, see below
 
 ## Getting started
 
@@ -105,7 +105,29 @@ cargo test
 cccp check --strict
 ```
 
+## Lexicon data license (LGPLLR)
+
+The morphological lexicon embedded in the engine
+(`src/morphology/data/lexicon_pt.fst`, word form → part-of-speech, used by
+rhyme-quality classification) is a derived dataset. It contains data
+derived from the **DELAS dictionary of the Unitex-PB project (NILC/USP)**,
+distributed under the **Lesser General Public License for Linguistic
+Resources (LGPLLR)**, mixed with MorphoBr full forms (Apache-2.0) and this
+project's own curated tables (Apache-2.0).
+
+The dataset source is committed at `scripts/lexicon_entries.tsv` and the
+blob is rebuilt from it; source revisions are pinned in
+`scripts/generate_lexicon_dataset.py`. The full LGPLLR text and the
+attribution notice live in [LICENSES/](LICENSES/NOTICE-lexicon.md), and
+provenance plus the reproducible regeneration path are documented in
+[docs/lexicon-provenance.md](docs/lexicon-provenance.md). Redistributing
+the lexicon blob or TSV requires keeping that notice and license text
+with it. The code itself remains Apache-2.0.
+
 ## License
 
-Distributed under the [Apache-2.0](./LICENSE) license. Corpus poems keep
-their own status; see [docs/corpus-licensing.md](docs/corpus-licensing.md).
+Code distributed under the [Apache-2.0](./LICENSE) license. The lexicon
+dataset carries LGPLLR terms for its DELAS/Unitex-PB-derived portion; see
+the section above and [LICENSES/NOTICE-lexicon.md](LICENSES/NOTICE-lexicon.md).
+Corpus poems keep their own status; see
+[docs/corpus-licensing.md](docs/corpus-licensing.md).

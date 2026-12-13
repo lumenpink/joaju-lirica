@@ -1,72 +1,101 @@
 # Lexicon provenance (`src/morphology/data/lexicon_pt.fst`)
 
-Audit recorded for issue #31 (2026-12-12). This document states what
-could be recovered from the repository itself; where the record is
-incomplete, it says so instead of inventing provenance.
+Audit recorded for issue #31 (2026-12-12); maintainer decision recorded
+in issue #42 (2026-12-13): keep the DELAS/Unitex-PB portion and ship the
+LGPLLR notice with the dataset, rather than regenerating from
+Apache-2.0-only sources or dropping to the curated table alone.
+
+> **License notice.** The lexicon dataset contains data derived from the
+> DELAS dictionary of the Unitex-PB project (NILC/USP), distributed under
+> the Lesser General Public License for Linguistic Resources (LGPLLR).
+> The full license text is in
+> [`LICENSES/LGPLLR.txt`](../LICENSES/LGPLLR.txt) and the attribution
+> notice in [`LICENSES/NOTICE-lexicon.md`](../LICENSES/NOTICE-lexicon.md).
+> The dataset source is committed at `scripts/lexicon_entries.tsv`.
+> Redistributing the blob or the TSV requires keeping the notice and
+> license text with it. The code of this crate is Apache-2.0; that does
+> not relicense the dataset.
 
 ## What the blob is
 
-`lexicon_pt.fst` (~910 KB) is a finite-state map from lowercase
-Portuguese word forms to a part-of-speech bitmask (`PosMask`), embedded
-with `include_bytes!` in `src/morphology/dafsa.rs` and consulted by the
-rhyme-quality morphology evaluation. It is a derived dataset, not
-hand-written code.
+`lexicon_pt.fst` (~900 KB, 1,135,723 entries) is a finite-state map from
+lowercase Portuguese word forms to a part-of-speech bitmask (`PosMask`),
+embedded with `include_bytes!` in `src/morphology/dafsa.rs` and consulted
+by the rhyme-quality morphology evaluation. It is a derived dataset, not
+hand-written code, and it is rebuilt from the committed TSV:
 
-## How it was produced (as recorded in the repo)
+```bash
+cargo run --bin build-lexicon -- scripts/lexicon_entries.tsv src/morphology/data/lexicon_pt.fst
+```
 
-Two in-repo artifacts describe the pipeline:
+## Sources (pinned)
 
-1. `scripts/generate_lexicon_dataset.py` merges, in order:
-   - the hand-curated canonical table `TABELA_CANONICA` in
-     `src/morphology/dafsa.rs` (this project's own data);
-   - `DELAS.csv` lemmas downloaded at generation time from the
-     `datasets-br/unitex-pt-br` mirror
-     (`https://raw.githubusercontent.com/datasets-br/unitex-pt-br/master/data/mirror/DELAS.csv`),
-     i.e. the Unitex-PB DELAS dictionary (NILC/USP), whose language
-     resources are distributed by Unitex/GramLab under the LGPLLR
-     (Lesser General Public License for Linguistic Resources);
-   - the vocabulary of the canonical corpus
-     (`tests/corpus/gabarito_canonico.json`; see
-     `docs/corpus-licensing.md` for that corpus's own licensing);
-   - MorphoBr full forms read from a local `/tmp/morphobr/` checkout
-     (adverbs, adjectives, nouns, verbs), filtered to lemmas present
-     in DELAS or the corpus. MorphoBr (Alencar, Cuconato & Rademaker,
-     2018, *Texto Livre* 11(3), DOI 10.17851/1983-3652.11.3.1-25) is an
-     open-source lexicon reported as Apache-2.0, itself derived from
-     the Unitex-PB and LABEL-LEX (via FreeLing) dictionaries;
-   - a curated explicit table in the script itself (closed classes,
-     corpus proper names, archaisms, elided forms — this project's
-     own data).
-   Output: `scripts/lexicon_entries.tsv` (word, mask), sorted.
-2. `src/bin/build_lexicon.rs` compiles that TSV into the FST blob:
-   `cargo run --bin build-lexicon -- scripts/lexicon_entries.tsv src/morphology/data/lexicon_pt.fst`.
+`scripts/generate_lexicon_dataset.py` (build-time only; Python is not a
+runtime dependency) merges, in order:
 
-## What is NOT recorded (honest gaps)
+1. The hand-curated canonical table `TABELA_CANONICA` in
+   `src/morphology/dafsa.rs` (this project's own data, Apache-2.0).
+2. `DELAS.csv` lemmas from the Unitex-PB DELAS dictionary (NILC/USP),
+   via the `datasets-br/unitex-pt-br` mirror pinned at commit
+   `e361443535058ca0c031ded21817078220913243`
+   (`data/mirror/DELAS.csv` at that revision; 67,943 lemmas). Unitex
+   language resources are distributed under the LGPLLR — see the notice
+   above.
+3. The vocabulary of the canonical corpus
+   (`tests/corpus/gabarito_canonico.json`; see
+   `docs/corpus-licensing.md` for that corpus's own licensing), used as
+   a selection filter.
+4. MorphoBr full forms (Alencar, Cuconato & Rademaker, 2018, *Texto
+   Livre* 11(3), DOI 10.17851/1983-3652.11.3.1-25; Apache-2.0), release
+   `v2026.11`, asset `morphobr.tsv.gz` with SHA-256
+   `0a7fc8a15d59e0046a4a232725902f9a344224b33d4154134ad71e1ff264748c`,
+   filtered to lemmas present in DELAS or the corpus. MorphoBr is itself
+   historically derived from the Unitex-PB and LABEL-LEX (via FreeLing)
+   dictionaries, which is one more reason the LGPLLR notice travels with
+   the dataset.
+5. A curated explicit table in the script itself (closed classes, corpus
+   proper names, archaisms, elided forms — this project's own data,
+   Apache-2.0).
 
-- The exact snapshots used for the committed blob are not pinned: no
-  DELAS revision, no MorphoBr version/commit, and the `/tmp/morphobr/`
-  checkout was never in this repo. Regeneration today would fetch
-  whatever the mirror currently serves and requires obtaining MorphoBr
-  separately, so the committed blob is **not bit-reproducible from
-  this repository alone**. The pipeline above is the regeneration
-  path; exact reproduction needs the original snapshots.
-- `scripts/lexicon_entries.tsv` is not committed, so the blob cannot
-  be audited entry-by-entry from the repo without regenerating it.
-- License hygiene is therefore mixed and needs the maintainer's
-  decision: the project's own tables are Apache-2.0 like the crate,
-  MorphoBr is reported Apache-2.0, but the DELAS/Unitex-PB portion
-  carries LGPLLR terms, which this Apache-2.0 crate does not currently
-  reproduce. This audit records the fact; it does not resolve it.
-  Options include shipping the LGPLLR notice with the dataset,
-  regenerating from Apache-2.0-only sources, or replacing the blob
-  with the curated table alone at some coverage cost.
+Output: `scripts/lexicon_entries.tsv` (word, mask), sorted, committed
+alongside the blob so the dataset is auditable entry by entry.
 
-## Regeneration checklist (when snapshots are pinned)
+## Regeneration (reproducible path)
 
-1. Pin DELAS and MorphoBr revisions and record them here.
-2. Place MorphoBr at `/tmp/morphobr/` (or update the script path).
-3. Run `python3 scripts/generate_lexicon_dataset.py` (build-time only;
-   Python is not a runtime dependency).
-4. Run the `build-lexicon` binary as above.
-5. Commit the TSV alongside the blob so the dataset is auditable, and
-   run the full test suite — rhyme classification depends on it.
+```bash
+python3 scripts/generate_lexicon_dataset.py
+cargo run --bin build-lexicon -- scripts/lexicon_entries.tsv src/morphology/data/lexicon_pt.fst
+cargo test   # rhyme classification depends on the lexicon
+```
+
+The script downloads the pinned DELAS revision and the pinned MorphoBr
+release asset into `scripts/.sources/` (gitignored), verifies the
+MorphoBr SHA-256, and fails loudly on any source error — a partial
+lexicon is never generated silently. To move to newer sources, update
+the pinned constants at the top of the script and this document in the
+same change, and report the entry diff (added / removed / mask-changed)
+in the PR.
+
+## History and measured impact of the #42 regeneration
+
+The blob shipped before #42 (909,845 bytes, 1,132,638 entries) had been
+generated from unpinned snapshots — DELAS from the mirror's moving
+`master` and MorphoBr full forms from a local checkout that was never in
+this repo — with no TSV committed. Regenerating from the pinned sources
+above produced 1,135,723 entries (blob 902,529 bytes): **+3,556 added,
+−471 removed, 59 part-of-speech masks changed** (for example `anda`
+verb → verb+noun, `bate` verb+noun → verb; removed forms are mostly
+obsolete diminutives and archaic verb forms such as `adjouvera`).
+
+Measured impact: the full test suite, the canonical corpus ratchet and
+the contract golden fixtures are unchanged — no rhyme classification in
+the corpus or fixtures moved. The regenerated blob and its TSV are what
+ship from #42 on.
+
+An intermediate attempt is worth recording so nobody repeats it:
+regenerating from a current MorphoBr *repository checkout* instead of
+the release asset yields only 167,829 entries, because the repo's
+`verbs/*.dict` files no longer carry full verb forms (those live in the
+release `morphobr.tsv.gz`). That blob loses forms such as `existia`,
+`satisfazia` and `pelejou`, degrading rhyme pairs to `indeterminada`.
+The release asset is the correct source.
