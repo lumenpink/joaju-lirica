@@ -305,7 +305,10 @@ pub fn escandir_verso_com_opcoes(
     dierese_crescente: bool,
     contagem_castilho: bool,
 ) -> EscansaoVerso {
-    let silabas_brutas = coletar_silabas_brutas(linha, elidir_pontuacao, dierese_crescente);
+    // Issue #31: NFD accents and typographic apostrophes normalize
+    // before tokenization; syllable spans refer to the normalized line.
+    let linha_norm = crate::normalize::normalizar_entrada(linha);
+    let silabas_brutas = coletar_silabas_brutas(&linha_norm, elidir_pontuacao, dierese_crescente);
     let fundidas = agrupamento_padrao(&silabas_brutas);
 
     let mut silabas_poeticas: Vec<SilabaPoetica> = Vec::new();

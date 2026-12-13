@@ -4,6 +4,7 @@
 //! counterexamples: orthographic look-alikes that do not rhyme
 //! phonetically must not share a scheme label.
 
+#[cfg(feature = "serde")]
 use joaju_lirica::contract::{analisar, AnaliseConfig};
 use joaju_lirica::morphology::{avaliar_par_rima, extrair_token_rimante, QualidadeRima};
 use joaju_lirica::{
@@ -225,6 +226,7 @@ fn identical_and_same_root_rhymes_are_explicit() {
     assert_ne!(qualidade, QualidadeRima::Identica);
 }
 
+#[cfg(feature = "serde")]
 #[test]
 fn contract_schema_1_1_per_stanza_and_assonant_fields() {
     let texto = "canta na mesa\nsopra o vento\ncanta a beleza\ncalma o tempo\n\n\
@@ -251,6 +253,7 @@ fn contract_schema_1_1_per_stanza_and_assonant_fields() {
     assert_ne!(avo.letra, avo2.letra);
 }
 
+#[cfg(feature = "serde")]
 #[test]
 fn contract_quality_codes_and_epistemic_grades() {
     // Identical rhyme inside a stanza: code identica, grade confirmada.
@@ -268,6 +271,7 @@ fn contract_quality_codes_and_epistemic_grades() {
     assert_eq!(par.qualidade.grau, "provavel");
 }
 
+#[cfg(feature = "serde")]
 #[test]
 fn toante_purity_label_when_only_assonant_rhyme() {
     let texto = "sopra o vento\ncalma o tempo";

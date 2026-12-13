@@ -10,6 +10,7 @@
 //! reading is the default, so the ratchet keeps asserting the same
 //! deviations.
 
+#![cfg(feature = "serde")]
 use joaju_lirica::contract::{analisar, AnaliseConfig};
 use joaju_lirica::{
     escandir_poema, gerar_candidatas, interpretar_metro_alvo, parse_lirica_block,

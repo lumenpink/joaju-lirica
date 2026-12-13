@@ -121,6 +121,11 @@ Field notes:
 
 - `silabas[].span` are **UTF-8 byte offsets** into `versos[].original`
   (end exclusive). A fused syllable spans every word it joins.
+- Input is normalized before processing (issue #31): NFD-decomposed
+  accents compose to NFC and typographic apostrophes (`’`, `‘`, `ʼ`)
+  fold to `'`. `versos[].original` is the normalized line, and spans
+  slice it. Numerals are never scanned and never silent: they warn
+  `numero_ignorado` here and on stderr in the CLI human renderers.
 - `numero_metrico` is null for post-tonic syllables (Castilho rule).
 - `metro.codigo` and `forma.codigo` are stable machine-readable codes
   (`decassilabo_martelo`, `redondilha_maior`, `galope_beira_mar`, …);

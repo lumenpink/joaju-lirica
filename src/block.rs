@@ -118,7 +118,11 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
     let mut stanza_lines: Vec<Vec<String>> = Vec::new();
     let mut current_stanza: Vec<String> = Vec::new();
 
-    for line in bloco.lines() {
+    for raw_line in bloco.lines() {
+        // Issue #31: normalize before processing; stored original
+        // lines are the normalized ones, so spans slice them.
+        let line_norm = crate::normalize::normalizar_entrada(raw_line);
+        let line = line_norm.as_str();
         let trimmed = line.trim();
         if trimmed.starts_with("%%") {
             let directive_str = trimmed.trim_start_matches('%').trim();
@@ -140,6 +144,12 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
     }
     if !current_stanza.is_empty() {
         stanza_lines.push(current_stanza);
+    }
+
+    // Issue #31: an empty or directive-only block is an error, never
+    // a silently empty poem.
+    if verse_lines.is_empty() {
+        return Err(LiricaError::EmptyBlock);
     }
 
     let mut config = PoemaConfig::default();
@@ -302,14 +312,45 @@ pub fn render_painel(poema: &Poema) -> String {
     out
 }
 
-/// Renders a poem into native Typst markup.
+/// Escapes Typst markup characters in user text (issue #31), so a
+/// verse, title or author containing `#`, `*`, `_`, `@`, brackets or
+/// other syntax renders literally instead of injecting markup.
+pub fn escapar_typst(texto: &str) -> String {
+    let mut saida = String::with_capacity(texto.len());
+    for c in texto.chars() {
+        if matches!(
+            c,
+            '\\' | '#'
+                | '$'
+                | '*'
+                | '_'
+                | '`'
+                | '@'
+                | '<'
+                | '>'
+                | '['
+                | ']'
+                | '{'
+                | '}'
+                | '~'
+                | '^'
+        ) {
+            saida.push('\\');
+        }
+        saida.push(c);
+    }
+    saida
+}
+
+/// Renders a poem into native Typst markup. Verse, title and author
+/// text is escaped with [`escapar_typst`].
 pub fn render_typst(config: &PoemaConfig, poema: &Poema) -> String {
     let mut typst = String::new();
     if let Some(titulo) = &config.titulo {
-        typst.push_str(&format!("== {}\n", titulo));
+        typst.push_str(&format!("== {}\n", escapar_typst(titulo)));
     }
     if let Some(autor) = &config.autor {
-        typst.push_str(&format!("_por {}_\n\n", autor));
+        typst.push_str(&format!("_por {}_\n\n", escapar_typst(autor)));
     }
 
     typst.push_str("#align(center)[\n#block(width: auto)[\n");
@@ -318,7 +359,10 @@ pub fn render_typst(config: &PoemaConfig, poema: &Poema) -> String {
         let rima = esc.rima.as_deref().unwrap_or("");
         typst.push_str(&format!(
             "  #grid(columns: (1fr, auto), align: (left, right), [{}], text(size: 8pt, fill: luma(120))[{} {} ({}s)])\n",
-            orig, rima, class, esc.total_metricas
+            escapar_typst(orig),
+            escapar_typst(rima),
+            escapar_typst(class),
+            esc.total_metricas
         ));
     }
     typst.push_str("]\n]\n");

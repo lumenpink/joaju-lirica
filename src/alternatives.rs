@@ -519,6 +519,10 @@ pub fn gerar_candidatas(
     dierese_crescente: bool,
     contagem_castilho: bool,
 ) -> Vec<CandidataEscansao> {
+    // Issue #31: same normalization as the default scansion, so
+    // candidate spans refer to the normalized line.
+    let linha_norm = crate::normalize::normalizar_entrada(linha);
+    let linha = linha_norm.as_str();
     let brutas = coletar_silabas_brutas(linha, elidir_pontuacao, dierese_crescente);
     if brutas.is_empty() {
         return Vec::new();

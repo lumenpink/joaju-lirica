@@ -10,6 +10,7 @@ pub mod block;
 pub mod caesura;
 pub mod classifier;
 pub mod morphology;
+pub mod normalize;
 pub mod phonotactics;
 pub mod poetic_form;
 pub mod rhyme;
@@ -23,8 +24,8 @@ pub use alternatives::{
     LIMIAR_CUSTO_AMBIGUIDADE, MAX_ALTERNATIVAS_EXPOSTAS, MAX_OPERACOES_POR_CANDIDATA,
 };
 pub use block::{
-    parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError, ModoSaida, Poema,
-    PoemaConfig,
+    escapar_typst, parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError,
+    ModoSaida, Poema, PoemaConfig,
 };
 pub use classifier::{classificar_ritmo, classificar_ritmo_com_fronteiras, icone_metro};
 pub use morphology::{
@@ -33,6 +34,7 @@ pub use morphology::{
     ParRimaAvaliado, PosMask, QualidadeRima, RelatorioRimasPoema, ResultadoAvaliacaoConservadora,
     TokenRefinado, TokenRimante,
 };
+pub use normalize::normalizar_entrada;
 pub use poetic_form::{
     avaliar_forma_poetica, avaliar_forma_poetica_expandida, codigo_forma, DiagnosticoForma,
 };
@@ -60,7 +62,11 @@ pub fn escandir_poema(
     let mut stanza_lines: Vec<Vec<String>> = Vec::new();
     let mut current_stanza: Vec<String> = Vec::new();
 
-    for linha in texto.lines() {
+    for linha_bruta in texto.lines() {
+        // Issue #31: normalize before processing; the stored original
+        // line is the normalized one, so syllable spans slice it.
+        let linha_norm = normalizar_entrada(linha_bruta);
+        let linha = linha_norm.as_str();
         let trimmed = linha.trim();
         if trimmed.starts_with("%%") {
             continue;
