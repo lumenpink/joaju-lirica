@@ -677,7 +677,12 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         selecao: SelecaoAnalise,
     }
     let mut infos_selecao: Vec<InfoSelecao> = Vec::with_capacity(poema.versos.len());
-    for i in 0..poema.versos.len() {
+    // Enumerate the per-verse dominant meter (exactly one entry per
+    // verse) instead of a range loop: clippy 1.99 in the CI image
+    // rejects the range form (`needless_range_loop`), and the
+    // restructure is behavior-identical.
+    for (i, dominante_estrofe) in dominante_do_verso.iter().enumerate() {
+        let dominante_estrofe = *dominante_estrofe;
         let geradas = gerar_candidatas_com_limite(
             &poema.linhas_originais[i],
             cfg.elidir_pontuacao,
@@ -701,7 +706,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                     metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
                     total_alvo: alvo.as_ref().map(|a| a.total),
                     alvo_atingido: None,
-                    metro_dominante_estrofe: dominante_do_verso[i],
+                    metro_dominante_estrofe: dominante_estrofe,
                 },
             });
             continue;
@@ -717,7 +722,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         // Stanza-dominant suggestion: exposed and flagged, never
         // imposed over the default reading.
         let sugerida = if alvo.is_none() {
-            dominante_do_verso[i].and_then(|dominante| {
+            dominante_estrofe.and_then(|dominante| {
                 if candidatas[0].escansao.total_metricas != dominante {
                     candidatas
                         .iter()
@@ -771,7 +776,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                 metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
                 total_alvo: alvo.as_ref().map(|a| a.total),
                 alvo_atingido,
-                metro_dominante_estrofe: dominante_do_verso[i],
+                metro_dominante_estrofe: dominante_estrofe,
             },
         });
     }
