@@ -20,6 +20,14 @@ CLI: `joaju-lirica --json < poema.txt` prints the contract answer.
 `%%` directive blocks (`%% titulo=...`, `%% elidir_pontuacao=false`, …)
 are honored and echoed in `config`.
 
+CLI input detection (issue #46): input whose first non-whitespace
+character is `{` is a JSON contract input and goes to `analisar_json`
+before any other heuristic — pretty-printed JSON and compact JSON
+whose text contains a `%%` line included. Anything else is a lirica
+block (multi-line or carrying `%%` directives) or a single verse.
+Invalid UTF-8 on stdin is a clean error (`utf8_invalido`, exit 1),
+never a panic.
+
 `analisar_json` accepts either a full input object or a bare poem text
 string. It always returns valid JSON.
 
@@ -46,7 +54,11 @@ configuration. Blank lines separate stanzas; `%%` lines are ignored.
 Inline manual markers in the text keep working (`/` forces hiatus,
 `_` forces sinalefa). A structured override replaces the tonic scheme
 of one verse (1-based) and reclassifies its meter; the verse is flagged
-`override_aplicado: true`.
+`override_aplicado: true`. The override's `tonicas` must be non-empty
+and every position must exist in the verse (`1..=` its highest metric
+position); an empty list or an out-of-range position fails with
+`override_tonicas_invalidas` (issue #46), in the same spirit as the
+verse-index check (`override_fora_do_intervalo`).
 
 `config.metro_alvo` is the target meter (schema 1.2): a meter code
 (`decassilabo`, `decassilabo_heroico`, `redondilha_maior`,
@@ -54,7 +66,8 @@ of one verse (1-based) and reclassifies its meter; the verse is flagged
 accented/spaced spelling (`"Decassílabo Heroico"`). See
 "Alternative scansions" below. An unknown value does not fail the
 analysis: it warns (`metro_alvo_desconhecido`) and the default
-reading is kept.
+reading is kept. A signed value is not a count: `"-5"` is unknown,
+not `5` (issue #46).
 
 ## Output
 
@@ -171,7 +184,12 @@ Field notes:
   `alternativas_limitadas` for a verse whose alternative generation
   hit the bounded-generation limits of issue #45, in which case that
   verse's `alternativas` list may be partial; the chosen reading is
-  unaffected.
+  unaffected. Issue #46 adds two more: `diretiva_invalida` for a `%%`
+  directive line in the input text that is malformed, unknown,
+  duplicated or carries an invalid value (directives are otherwise
+  ignored on this path), and `texto_fora_do_dominio` for a verse
+  containing letters from a non-Latin writing system, whose scansion
+  the engine cannot actually perform and is only approximate.
 - `alternativas`, `ambiguo` and `selecao` (schema 1.2) are documented
   under "Alternative scansions" below.
 
@@ -253,6 +271,8 @@ Failures are structured, never silent fallbacks:
 ```
 
 Codes: `texto_vazio` (no verse lines), `override_fora_do_intervalo`,
+`override_tonicas_invalidas` (an override's tonic list is empty or
+holds a position the verse does not have; issue #46),
 `entrada_invalida` (unparseable JSON input).
 
 ## Versioning and compatibility

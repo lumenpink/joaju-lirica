@@ -30,17 +30,45 @@ fn main() {
     let input = if let Some(t) = cli.text {
         t
     } else {
-        let mut buffer = String::new();
-        io::stdin()
-            .read_to_string(&mut buffer)
-            .expect("Failed to read from stdin");
-        buffer
+        // Issue #46: read bytes and convert explicitly. The previous
+        // `read_to_string` + `expect` panicked (exit 101) on invalid
+        // UTF-8; now it is a clean error with a stable code.
+        let mut bytes = Vec::new();
+        if io::stdin().read_to_end(&mut bytes).is_err() {
+            eprintln!("Error: failed to read from stdin (codigo: leitura_stdin).");
+            std::process::exit(1);
+        }
+        match String::from_utf8(bytes) {
+            Ok(texto) => texto,
+            Err(_) => {
+                eprintln!("Error: stdin is not valid UTF-8 (codigo: utf8_invalido).");
+                std::process::exit(1);
+            }
+        }
     };
 
     let trimmed = input.trim();
     if trimmed.is_empty() {
         eprintln!("Error: no input provided.");
         std::process::exit(1);
+    }
+
+    // Issue #46: a JSON contract input is recognized by its first
+    // non-whitespace character and routed to `analisar_json` before
+    // the block/verse heuristic below. Pretty-printed JSON used to be
+    // scanned line by line as if each line were a verse, and compact
+    // JSON whose text contains a `%%` line fell into the block path;
+    // both returned exit 0 with the look of a real analysis.
+    if trimmed.starts_with('{') {
+        let saida = joaju_lirica::analisar_json(&input);
+        println!("{saida}");
+        let eh_erro = serde_json::from_str::<serde_json::Value>(&saida)
+            .ok()
+            .is_some_and(|v| v.get("erro").is_some());
+        if eh_erro {
+            std::process::exit(1);
+        }
+        return;
     }
 
     // Issue #31: numerals are never silently discarded. The JSON
@@ -56,6 +84,14 @@ fn main() {
                     linha.trim()
                 );
             }
+            // Issue #46: same honesty as the contract's
+            // `texto_fora_do_dominio` warning, on stderr here.
+            if joaju_lirica::contem_texto_fora_do_dominio(linha) {
+                eprintln!(
+                    "Warning: line {} contains text in a non-Latin writing system, which the engine cannot scan; its scansion is approximate.",
+                    i + 1
+                );
+            }
         }
     }
 
@@ -63,6 +99,14 @@ fn main() {
         // Multi-line or directive block
         match parse_lirica_block(&input) {
             Ok((config, poema)) => {
+                // Issue #46: directive problems warn on stderr in
+                // the human renderers; the JSON path reports them
+                // in-band in `avisos` instead.
+                if !(cli.json || config.modo_saida == ModoSaida::Json) {
+                    for aviso in &config.avisos {
+                        eprintln!("Warning: {aviso}");
+                    }
+                }
                 if cli.json || config.modo_saida == ModoSaida::Json {
                     // Versioned JSON contract (docs/json-contract.md).
                     let entrada = joaju_lirica::AnaliseInput {

@@ -52,6 +52,12 @@ pub struct PoemaConfig {
     pub analisar_rima: bool,
     /// Output mode.
     pub modo_saida: ModoSaida,
+    /// Warnings about `%%` directive lines that could not be honored
+    /// as written (issue #46): unknown keys, invalid values,
+    /// duplicates and malformed lines. Empty when every directive
+    /// was clean. User-facing messages, in Portuguese.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub avisos: Vec<String>,
 }
 
 impl Default for PoemaConfig {
@@ -65,6 +71,7 @@ impl Default for PoemaConfig {
             contagem_castilho: true,
             analisar_rima: true,
             modo_saida: ModoSaida::Painel,
+            avisos: Vec::new(),
         }
     }
 }
@@ -111,9 +118,117 @@ pub struct Poema {
     pub rimas_classificadas: Option<crate::morphology::RelatorioRimasPoema>,
 }
 
+/// Directive keys the block parser honors.
+const DIRETIVAS_CONHECIDAS: &[&str] = &[
+    "titulo",
+    "title",
+    "autor",
+    "author",
+    "metro",
+    "elidir_pontuacao",
+    "dierese_crescente",
+    "regra_contagem",
+    "contagem",
+    "rima",
+    "saida",
+];
+
+fn valor_booleano_valido(valor: &str) -> bool {
+    matches!(
+        valor.to_lowercase().as_str(),
+        "true" | "1" | "sim" | "yes" | "false" | "0" | "nao" | "não" | "no"
+    )
+}
+
+/// Records one `%%` directive line, appending a warning for anything
+/// that cannot be honored as written (issue #46). Application
+/// semantics are unchanged: an invalid boolean still reads as false,
+/// an invalid count rule still keeps Castilho, an invalid output mode
+/// still falls back to the panel, a duplicate still lets the later
+/// value win — but none of it is silent anymore.
+fn registrar_diretiva(
+    directive_str: &str,
+    directives: &mut HashMap<String, String>,
+    vistos: &mut Vec<String>,
+    avisos: &mut Vec<String>,
+) {
+    let Some((k, v)) = directive_str.split_once('=') else {
+        if !directive_str.is_empty() {
+            avisos.push(format!(
+                "Diretiva malformada '%% {directive_str}': esperado chave=valor; ignorada."
+            ));
+        }
+        return;
+    };
+    let chave = k.trim().to_lowercase();
+    let valor = v.trim().trim_matches('"').trim_matches('\'').to_string();
+    if !DIRETIVAS_CONHECIDAS.contains(&chave.as_str()) {
+        avisos.push(format!("Diretiva desconhecida '%% {chave}': ignorada."));
+    } else {
+        match chave.as_str() {
+            "elidir_pontuacao" | "dierese_crescente" | "rima" if !valor_booleano_valido(&valor) => {
+                avisos.push(format!(
+                    "Valor inválido '{valor}' para a diretiva '%% {chave}' (esperado verdadeiro ou falso): tratado como falso."
+                ));
+            }
+            "regra_contagem" | "contagem"
+                if !matches!(valor.to_lowercase().as_str(), "castilho" | "absoluta") =>
+            {
+                avisos.push(format!(
+                    "Valor inválido '{valor}' para a diretiva '%% {chave}' (esperado 'castilho' ou 'absoluta'): regra de Castilho mantida."
+                ));
+            }
+            "saida"
+                if !matches!(
+                    valor.to_lowercase().as_str(),
+                    "painel" | "typst" | "json" | "texto"
+                ) =>
+            {
+                avisos.push(format!(
+                    "Valor inválido '{valor}' para a diretiva '%% saida' (esperado 'painel', 'typst', 'json' ou 'texto'): painel mantido."
+                ));
+            }
+            _ => {}
+        }
+    }
+    if vistos.contains(&chave) {
+        avisos.push(format!(
+            "Diretiva '%% {chave}' repetida: o último valor vale."
+        ));
+    }
+    vistos.push(chave.clone());
+    directives.insert(chave, valor);
+}
+
+/// Scans the `%%` directive lines of a block and returns one warning
+/// per directive that cannot be honored as written (issue #46):
+/// unknown keys, invalid values, duplicates and malformed lines.
+/// Used by the JSON contract, whose input text may carry directive
+/// lines it otherwise ignores.
+pub fn avisos_diretivas(bloco: &str) -> Vec<String> {
+    let mut directives = HashMap::new();
+    let mut vistos = Vec::new();
+    let mut avisos = Vec::new();
+    for raw_line in bloco.lines() {
+        let line_norm = crate::normalize::normalizar_entrada(raw_line);
+        let trimmed = line_norm.trim();
+        if trimmed.starts_with("%%") {
+            registrar_diretiva(
+                trimmed.trim_start_matches('%').trim(),
+                &mut directives,
+                &mut vistos,
+                &mut avisos,
+            );
+        }
+    }
+    avisos
+}
+
 /// Parses a `lirica` block containing optional `%%` headers followed by verses.
 pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaError> {
     let mut directives = HashMap::new();
+    let mut chaves_vistas: Vec<String> = Vec::new();
+    let mut avisos_diretivas_parse: Vec<String> = Vec::new();
     let mut verse_lines = Vec::new();
     let mut stanza_lines: Vec<Vec<String>> = Vec::new();
     let mut current_stanza: Vec<String> = Vec::new();
@@ -125,13 +240,12 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
         let line = line_norm.as_str();
         let trimmed = line.trim();
         if trimmed.starts_with("%%") {
-            let directive_str = trimmed.trim_start_matches('%').trim();
-            if let Some((k, v)) = directive_str.split_once('=') {
-                directives.insert(
-                    k.trim().to_lowercase(),
-                    v.trim().trim_matches('"').trim_matches('\'').to_string(),
-                );
-            }
+            registrar_diretiva(
+                trimmed.trim_start_matches('%').trim(),
+                &mut directives,
+                &mut chaves_vistas,
+                &mut avisos_diretivas_parse,
+            );
         } else if trimmed.is_empty() {
             if !current_stanza.is_empty() {
                 stanza_lines.push(current_stanza);
@@ -186,6 +300,7 @@ pub fn parse_lirica_block(bloco: &str) -> Result<(PoemaConfig, Poema), LiricaErr
             _ => ModoSaida::Painel,
         };
     }
+    config.avisos = avisos_diretivas_parse;
 
     let mut versos = Vec::new();
     for linha in &verse_lines {
