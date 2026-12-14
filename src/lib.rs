@@ -19,9 +19,11 @@ pub mod syllabary;
 pub mod tonic;
 
 pub use alternatives::{
-    atinge_metro_alvo, eh_ambigua, gerar_candidatas, interpretar_metro_alvo, metro_dominante,
-    selecionar_por_metro_alvo, CandidataEscansao, MetroAlvo, OperacaoEscansao,
-    LIMIAR_CUSTO_AMBIGUIDADE, MAX_ALTERNATIVAS_EXPOSTAS, MAX_OPERACOES_POR_CANDIDATA,
+    atinge_metro_alvo, eh_ambigua, gerar_candidatas, gerar_candidatas_com_limite,
+    interpretar_metro_alvo, metro_dominante, selecionar_por_metro_alvo, CandidataEscansao,
+    CandidatasGeradas, MetroAlvo, OperacaoEscansao, JANELA_DECISOES_LOCAIS,
+    LIMIAR_CUSTO_AMBIGUIDADE, LIMITE_DECISOES_ENUMERACAO_TOTAL, MAX_ALTERNATIVAS_EXPOSTAS,
+    MAX_CANDIDATAS_DISTINTAS, MAX_OPERACOES_POR_CANDIDATA,
 };
 pub use block::{
     escapar_typst, parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError,

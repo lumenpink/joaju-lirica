@@ -167,7 +167,11 @@ Field notes:
 - `avisos` reports input the engine could not fully honor (e.g.
   `numero_ignorado` for digits, which are not scanned, and
   `metro_alvo_desconhecido` for an unparseable target meter, schema
-  1.2) instead of dropping it silently.
+  1.2) instead of dropping it silently. It also reports
+  `alternativas_limitadas` for a verse whose alternative generation
+  hit the bounded-generation limits of issue #45, in which case that
+  verse's `alternativas` list may be partial; the chosen reading is
+  unaffected.
 - `alternativas`, `ambiguo` and `selecao` (schema 1.2) are documented
   under "Alternative scansions" below.
 
