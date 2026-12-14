@@ -13,8 +13,8 @@
 #![cfg(feature = "serde")]
 use joaju_lirica::contract::{analisar, AnaliseConfig};
 use joaju_lirica::{
-    escandir_poema, gerar_candidatas, interpretar_metro_alvo, parse_lirica_block,
-    MAX_ALTERNATIVAS_EXPOSTAS,
+    escandir_poema, gerar_candidatas, gerar_candidatas_com_limite, interpretar_metro_alvo,
+    parse_lirica_block, MAX_ALTERNATIVAS_EXPOSTAS, MAX_CANDIDATAS_DISTINTAS,
 };
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -395,6 +395,52 @@ fn interpretar_metro_alvo_formatos() {
     assert!(interpretar_metro_alvo("verso livre").is_none());
     assert!(interpretar_metro_alvo("0").is_none());
     assert!(interpretar_metro_alvo("").is_none());
+}
+
+#[test]
+fn geracao_limitada_verso_vogal_denso() {
+    // Issue #45 regression: before the bound, `a` x100 enumerated
+    // ~26k distinct candidates (seconds of CPU, hundreds of MB) and
+    // `a` x240 did not finish in 30 s. Generation must stay bounded
+    // and say so; the default reading is untouched.
+    let verso = vec!["a"; 120].join(" ");
+    let geradas = gerar_candidatas_com_limite(&verso, true, false, true);
+    assert!(geradas.limitada);
+    assert!(geradas.candidatas.len() <= MAX_CANDIDATAS_DISTINTAS);
+    assert_eq!(geradas.candidatas[0].custo, 0);
+    assert!(geradas.candidatas[0].eh_padrao());
+    assert!(geradas
+        .candidatas
+        .windows(2)
+        .all(|w| w[0].custo <= w[1].custo));
+
+    // The contract surfaces the bound as a warning, never silently.
+    let analise = analisar(&verso, &AnaliseConfig::default()).unwrap();
+    assert!(analise
+        .avisos
+        .iter()
+        .any(|a| a.codigo == "alternativas_limitadas" && a.verso == Some(1)));
+    assert_eq!(
+        analise.versos[0].total_metricas,
+        geradas.candidatas[0].escansao.total_metricas
+    );
+}
+
+#[test]
+fn versos_normais_nao_sao_limitados_nem_encolhem() {
+    // Issue #45: verses below the decision threshold keep exactly
+    // the pre-fix candidate lists (counts pinned from the unbounded
+    // generation) and are never flagged as limited.
+    for (verso, esperado) in [
+        ("Era o poeta de Teos que a suspendia", 26),
+        ("Onde a chama da vida ainda arde", 15),
+        ("Murmúrio de água na clepsidra gotejante,", 4),
+        ("Amor é fogo que arde sem se ver", 2),
+    ] {
+        let geradas = gerar_candidatas_com_limite(verso, true, false, true);
+        assert!(!geradas.limitada, "{verso}");
+        assert_eq!(geradas.candidatas.len(), esperado, "{verso}");
+    }
 }
 
 #[test]

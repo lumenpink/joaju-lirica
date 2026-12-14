@@ -17,7 +17,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::alternatives::{
-    eh_ambigua, gerar_candidatas, interpretar_metro_alvo, metro_dominante,
+    eh_ambigua, gerar_candidatas_com_limite, interpretar_metro_alvo, metro_dominante,
     selecionar_por_metro_alvo, CandidataEscansao, MAX_ALTERNATIVAS_EXPOSTAS,
 };
 use crate::block::Poema;
@@ -611,12 +611,20 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
     }
     let mut infos_selecao: Vec<InfoSelecao> = Vec::with_capacity(poema.versos.len());
     for i in 0..poema.versos.len() {
-        let candidatas = gerar_candidatas(
+        let geradas = gerar_candidatas_com_limite(
             &poema.linhas_originais[i],
             cfg.elidir_pontuacao,
             cfg.dierese_crescente,
             cfg.contagem_castilho,
         );
+        if geradas.limitada {
+            avisos.push(AvisoAnalise {
+                codigo: "alternativas_limitadas".to_string(),
+                mensagem: "Verso com decisões demais: as escansões alternativas foram geradas com limite e a lista pode estar parcial (issue #45).".to_string(),
+                verso: Some(i + 1),
+            });
+        }
+        let candidatas = geradas.candidatas;
         if candidatas.is_empty() {
             infos_selecao.push(InfoSelecao {
                 alternativas: Vec::new(),

@@ -52,6 +52,22 @@
 //! [`MAX_ALTERNATIVAS_EXPOSTAS`] candidates by cost, plus the chosen
 //! or stanza-suggested candidate when it falls outside that window,
 //! so a long verse cannot explode the output.
+//!
+//! Generation itself is bounded too (issue #45): enumerating every
+//! subset of decisions of a vowel-dense verse was a denial of
+//! service (`a` x100 produced tens of thousands of candidates and
+//! seconds of CPU, freezing the lirica WASM tab). Single operations
+//! are always enumerated in full; pairs and triples are enumerated
+//! in full while the decision count stays under
+//! [`LIMITE_DECISOES_ENUMERACAO_TOTAL`], and beyond it only within a
+//! local window of [`JANELA_DECISOES_LOCAIS`] raw syllables —
+//! licenses combine operations that are close together, and the
+//! corpus never reaches the threshold. Deduplication is incremental
+//! and the distinct-candidate count is hard-capped at
+//! [`MAX_CANDIDATAS_DISTINTAS`]. When any bound actually restricts
+//! generation, [`gerar_candidatas_com_limite`] reports it so the
+//! contract can warn (`alternativas_limitadas`) instead of silently
+//! presenting a partial list as complete.
 
 use crate::classifier::codigo_metro;
 use crate::phonotactics::*;
@@ -71,6 +87,32 @@ pub const MAX_OPERACOES_POR_CANDIDATA: usize = 3;
 /// count exists within this cost (one common license), or when the
 /// stanza-dominant meter suggests a different reading.
 pub const LIMIAR_CUSTO_AMBIGUIDADE: u32 = 4;
+
+/// Above this many licensable decisions in a verse, pair and triple
+/// combinations are only enumerated inside the local decision window
+/// (issue #45). Canonical-corpus verses stay far below this.
+pub const LIMITE_DECISOES_ENUMERACAO_TOTAL: usize = 48;
+
+/// Raw-syllable span inside which multi-operation combinations are
+/// still enumerated when generation is bounded (issue #45).
+pub const JANELA_DECISOES_LOCAIS: usize = 16;
+
+/// Hard cap on distinct candidates kept during generation; a
+/// defensive bound so memory stays proportional to the output the
+/// contract can expose, not to the subset space (issue #45).
+pub const MAX_CANDIDATAS_DISTINTAS: usize = 2048;
+
+/// Result of candidate generation: the ordered candidates plus
+/// whether a generation bound (issue #45) actually restricted the
+/// enumeration, in which case the list may be partial for verses
+/// with an extreme number of licensable decisions.
+#[derive(Debug, Clone)]
+pub struct CandidatasGeradas {
+    /// Ordered, deduplicated candidates; the first is the default.
+    pub candidatas: Vec<CandidataEscansao>,
+    /// True when generation was bounded and may be partial.
+    pub limitada: bool,
+}
 
 /// One deviation operation applied to reach a candidate reading.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -508,24 +550,50 @@ fn montar_candidata(
     })
 }
 
-/// Generates every candidate scansion of a verse within
+/// Generates the candidate scansions of a verse within
 /// [`MAX_OPERACOES_POR_CANDIDATA`] deviation operations, deduplicated
 /// and ordered by the deterministic tie-breaking documented in the
 /// module header. The first candidate is always the default reading
-/// at cost 0.
+/// at cost 0. Equivalent to [`gerar_candidatas_com_limite`] without
+/// the bounded-generation flag.
 pub fn gerar_candidatas(
     linha: &str,
     elidir_pontuacao: bool,
     dierese_crescente: bool,
     contagem_castilho: bool,
 ) -> Vec<CandidataEscansao> {
+    gerar_candidatas_com_limite(
+        linha,
+        elidir_pontuacao,
+        dierese_crescente,
+        contagem_castilho,
+    )
+    .candidatas
+}
+
+/// Like [`gerar_candidatas`], but also reports whether a generation
+/// bound (issue #45) restricted the enumeration: above
+/// [`LIMITE_DECISOES_ENUMERACAO_TOTAL`] decisions, multi-operation
+/// combinations are only enumerated inside a local window, and the
+/// distinct-candidate cap can stop generation early. Normal verses
+/// are never bounded, so their candidate lists are exactly the
+/// pre-#45 ones.
+pub fn gerar_candidatas_com_limite(
+    linha: &str,
+    elidir_pontuacao: bool,
+    dierese_crescente: bool,
+    contagem_castilho: bool,
+) -> CandidatasGeradas {
     // Issue #31: same normalization as the default scansion, so
     // candidate spans refer to the normalized line.
     let linha_norm = crate::normalize::normalizar_entrada(linha);
     let linha = linha_norm.as_str();
     let brutas = coletar_silabas_brutas(linha, elidir_pontuacao, dierese_crescente);
     if brutas.is_empty() {
-        return Vec::new();
+        return CandidatasGeradas {
+            candidatas: Vec::new(),
+            limitada: false,
+        };
     }
     let padrao = agrupamento_padrao(&brutas);
 
@@ -567,45 +635,8 @@ pub fn gerar_candidatas(
         (x.indice, x.operacao.codigo.as_str()).cmp(&(y.indice, y.operacao.codigo.as_str()))
     });
 
-    // Enumerate subsets of up to MAX_OPERACOES_POR_CANDIDATA decisions.
-    let mut candidatas: Vec<CandidataEscansao> = Vec::new();
-    let n = decisoes.len();
-    let max_k = MAX_OPERACOES_POR_CANDIDATA.min(n);
-    for k in 0..=max_k {
-        let mut combinacao: Vec<usize> = (0..k).collect();
-        loop {
-            if subconjunto_consistente(&decisoes, &combinacao) {
-                if let Some(c) = montar_candidata(
-                    &brutas,
-                    &padrao,
-                    &grupos_padrao,
-                    &decisoes,
-                    &combinacao,
-                    contagem_castilho,
-                ) {
-                    candidatas.push(c);
-                }
-            }
-            // Next combination in lexicographic index order.
-            let mut avancou = false;
-            for pos in (0..k).rev() {
-                if combinacao[pos] < n - k + pos {
-                    combinacao[pos] += 1;
-                    for prox in pos + 1..k {
-                        combinacao[prox] = combinacao[prox - 1] + 1;
-                    }
-                    avancou = true;
-                    break;
-                }
-            }
-            if !avancou {
-                break;
-            }
-        }
-    }
-
-    // Deduplicate identical readings, keeping the cheapest (then
-    // lexicographically smallest) operation list that reaches each.
+    // Deduplication key and deterministic candidate ordering,
+    // unchanged from the pre-#45 generation.
     let chave = |c: &CandidataEscansao| {
         let textos: Vec<&str> = c
             .escansao
@@ -636,20 +667,95 @@ pub fn gerar_candidatas(
                 .collect::<Vec<_>>(),
         )
     };
+
+    // Enumerate subsets of up to MAX_OPERACOES_POR_CANDIDATA
+    // decisions, deduplicating incrementally (issue #45): memory
+    // tracks distinct readings, never the raw subset space. Above
+    // the full-enumeration threshold, pairs and triples are only
+    // combined inside the local decision window; single operations
+    // are always enumerated in full.
+    let limitada_janela = decisoes.len() > LIMITE_DECISOES_ENUMERACAO_TOTAL;
+    let mut limitada = false;
     let mut por_chave: std::collections::BTreeMap<String, CandidataEscansao> =
         std::collections::BTreeMap::new();
-    for c in candidatas {
-        let k = chave(&c);
-        match por_chave.get(&k) {
-            Some(existente) if ordem(existente) <= ordem(&c) => {}
-            _ => {
-                por_chave.insert(k, c);
+    let n = decisoes.len();
+    let max_k = MAX_OPERACOES_POR_CANDIDATA.min(n);
+    'enumeracao: for k in 0..=max_k {
+        let mut combinacao: Vec<usize> = (0..k).collect();
+        loop {
+            if k >= 2 && limitada_janela {
+                let primeira = decisoes[combinacao[0]].indice;
+                let ultima = decisoes[combinacao[k - 1]].indice;
+                if ultima - primeira > JANELA_DECISOES_LOCAIS {
+                    limitada = true;
+                } else if subconjunto_consistente(&decisoes, &combinacao) {
+                    if let Some(c) = montar_candidata(
+                        &brutas,
+                        &padrao,
+                        &grupos_padrao,
+                        &decisoes,
+                        &combinacao,
+                        contagem_castilho,
+                    ) {
+                        let chave_c = chave(&c);
+                        match por_chave.get(&chave_c) {
+                            Some(existente) if ordem(existente) <= ordem(&c) => {}
+                            _ => {
+                                por_chave.insert(chave_c, c);
+                            }
+                        }
+                        if por_chave.len() >= MAX_CANDIDATAS_DISTINTAS {
+                            limitada = true;
+                            break 'enumeracao;
+                        }
+                    }
+                }
+            } else if subconjunto_consistente(&decisoes, &combinacao) {
+                if let Some(c) = montar_candidata(
+                    &brutas,
+                    &padrao,
+                    &grupos_padrao,
+                    &decisoes,
+                    &combinacao,
+                    contagem_castilho,
+                ) {
+                    let chave_c = chave(&c);
+                    match por_chave.get(&chave_c) {
+                        Some(existente) if ordem(existente) <= ordem(&c) => {}
+                        _ => {
+                            por_chave.insert(chave_c, c);
+                        }
+                    }
+                    if por_chave.len() >= MAX_CANDIDATAS_DISTINTAS {
+                        limitada = true;
+                        break 'enumeracao;
+                    }
+                }
+            }
+            // Next combination in lexicographic index order.
+            let mut avancou = false;
+            for pos in (0..k).rev() {
+                if combinacao[pos] < n - k + pos {
+                    combinacao[pos] += 1;
+                    for prox in pos + 1..k {
+                        combinacao[prox] = combinacao[prox - 1] + 1;
+                    }
+                    avancou = true;
+                    break;
+                }
+            }
+            if !avancou {
+                break;
             }
         }
     }
+
     let mut candidatas: Vec<CandidataEscansao> = por_chave.into_values().collect();
     candidatas.sort_by_key(|x| ordem(x));
-    candidatas
+    CandidatasGeradas {
+        candidatas,
+        limitada,
+    }
 }
 
 /// Parses a `metro_alvo` value: a meter code (`decassilabo_heroico`,
