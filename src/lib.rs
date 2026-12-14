@@ -26,8 +26,8 @@ pub use alternatives::{
     MAX_CANDIDATAS_DISTINTAS, MAX_OPERACOES_POR_CANDIDATA,
 };
 pub use block::{
-    escapar_typst, parse_lirica_block, render_painel, render_typst, Estrofe, LiricaError,
-    ModoSaida, Poema, PoemaConfig,
+    avisos_diretivas, escapar_typst, parse_lirica_block, render_painel, render_typst, Estrofe,
+    LiricaError, ModoSaida, Poema, PoemaConfig,
 };
 pub use classifier::{classificar_ritmo, classificar_ritmo_com_fronteiras, icone_metro};
 pub use morphology::{
@@ -36,7 +36,7 @@ pub use morphology::{
     ParRimaAvaliado, PosMask, QualidadeRima, RelatorioRimasPoema, ResultadoAvaliacaoConservadora,
     TokenRefinado, TokenRimante,
 };
-pub use normalize::normalizar_entrada;
+pub use normalize::{contem_texto_fora_do_dominio, normalizar_entrada};
 pub use poetic_form::{
     avaliar_forma_poetica, avaliar_forma_poetica_expandida, codigo_forma, DiagnosticoForma,
 };

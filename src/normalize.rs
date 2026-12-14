@@ -106,9 +106,48 @@ pub fn normalizar_entrada(texto: &str) -> String {
     saida
 }
 
+fn eh_letra_latina(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x0041..=0x005A
+            | 0x0061..=0x007A
+            | 0x00AA
+            | 0x00BA
+            | 0x00C0..=0x00FF
+            | 0x0100..=0x024F
+            | 0x1E00..=0x1EFF
+            | 0xFF21..=0xFF3A
+            | 0xFF41..=0xFF5A
+    )
+}
+
+/// Whether the text contains letters from a writing system the engine
+/// cannot scan (issue #46): anything alphabetic outside the Latin
+/// ranges (Arabic, Hebrew, Greek, Cyrillic, CJK, Hangul, ...). The
+/// engine has no phonology for those scripts and would otherwise
+/// return an invented scansion with no caveat; callers use this to
+/// warn honestly instead. Combining marks are not letters of another
+/// script and never trigger the check on their own.
+pub fn contem_texto_fora_do_dominio(texto: &str) -> bool {
+    texto.chars().any(|c| {
+        c.is_alphabetic() && !(0x0300..=0x036F).contains(&(c as u32)) && !eh_letra_latina(c)
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::normalizar_entrada;
+    use super::{contem_texto_fora_do_dominio, normalizar_entrada};
+
+    #[test]
+    fn out_of_domain_detection() {
+        assert!(!contem_texto_fora_do_dominio(
+            "Amor é fogo que arde sem se ver, coração, Macaé"
+        ));
+        assert!(!contem_texto_fora_do_dominio("123 ... —"));
+        assert!(contem_texto_fora_do_dominio("هذا بيت من الشعر"));
+        assert!(contem_texto_fora_do_dominio("春眠不覺曉"));
+        assert!(contem_texto_fora_do_dominio("verso e λόγος"));
+    }
 
     #[test]
     fn nfd_composes_to_nfc() {

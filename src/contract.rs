@@ -77,7 +77,9 @@ impl Default for AnaliseConfig {
 /// Manual per-verse override. Inline markers in the text itself (`/`
 /// forces hiatus, `_` forces sinalefa) keep working; this structured
 /// form replaces the tonic scheme of one verse after scansion and
-/// reclassifies its meter.
+/// reclassifies its meter. `tonicas` must be non-empty and fit the
+/// verse's metric positions, or the analysis fails with
+/// `override_tonicas_invalidas` (issue #46).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OverrideVerso {
     /// 1-based verse index.
@@ -119,6 +121,18 @@ pub enum AnaliseError {
         /// Number of verses in the poem.
         total_versos: usize,
     },
+    /// An override's tonic list does not fit the verse (issue #46):
+    /// empty, or holding a position outside `1..=max_posicao`. Such
+    /// overrides used to be marked applied while no syllable became
+    /// tonic, silently reclassifying the verse.
+    OverrideTonicasInvalidas {
+        /// 1-based verse index the override targets.
+        verso: usize,
+        /// Tonic positions as given.
+        tonicas: Vec<usize>,
+        /// Highest metric position of the verse.
+        max_posicao: usize,
+    },
     /// The JSON input could not be parsed as [`AnaliseInput`].
     EntradaInvalida(String),
 }
@@ -129,6 +143,7 @@ impl AnaliseError {
         match self {
             AnaliseError::TextoVazio => "texto_vazio",
             AnaliseError::OverrideForaDoIntervalo { .. } => "override_fora_do_intervalo",
+            AnaliseError::OverrideTonicasInvalidas { .. } => "override_tonicas_invalidas",
             AnaliseError::EntradaInvalida(_) => "entrada_invalida",
         }
     }
@@ -145,6 +160,20 @@ impl std::fmt::Display for AnaliseError {
                 f,
                 "override references verse {verso}, poem has {total_versos} verses"
             ),
+            AnaliseError::OverrideTonicasInvalidas {
+                verso,
+                tonicas,
+                max_posicao,
+            } => {
+                if tonicas.is_empty() {
+                    write!(f, "override for verse {verso} has an empty tonic list")
+                } else {
+                    write!(
+                        f,
+                        "override for verse {verso} has tonic positions {tonicas:?} outside 1..={max_posicao}"
+                    )
+                }
+            }
             AnaliseError::EntradaInvalida(msg) => write!(f, "invalid JSON input: {msg}"),
         }
     }
@@ -563,14 +592,52 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                 total_versos: poema.versos.len(),
             });
         }
+        // Issue #46: the verse index was validated but the tonic
+        // values were not. An empty list or a position the verse does
+        // not have is an error, in the same spirit as the index
+        // check, instead of an "applied" override that tonifies
+        // nothing and silently reclassifies the verse.
+        let max_posicao = poema.versos[ov.verso - 1]
+            .silabas
+            .iter()
+            .filter_map(|s| s.numero_metrico)
+            .max()
+            .unwrap_or(0);
+        if ov.tonicas.is_empty() || ov.tonicas.iter().any(|&t| t == 0 || t > max_posicao) {
+            return Err(AnaliseError::OverrideTonicasInvalidas {
+                verso: ov.verso,
+                tonicas: ov.tonicas.clone(),
+                max_posicao,
+            });
+        }
     }
 
     let mut avisos = Vec::new();
+    // Issue #46: `%%` directive lines in the input text are ignored
+    // as configuration here, but a malformed, unknown, duplicated or
+    // invalid-valued one is not silent.
+    for mensagem in crate::block::avisos_diretivas(&input.texto) {
+        avisos.push(AvisoAnalise {
+            codigo: "diretiva_invalida".to_string(),
+            mensagem,
+            verso: None,
+        });
+    }
     for (i, linha) in poema.linhas_originais.iter().enumerate() {
         if linha.chars().any(|c| c.is_ascii_digit()) {
             avisos.push(AvisoAnalise {
                 codigo: "numero_ignorado".to_string(),
                 mensagem: "Numerais não são escandidos e foram ignorados neste verso.".to_string(),
+                verso: Some(i + 1),
+            });
+        }
+        // Issue #46: the engine has no phonology for non-Latin
+        // scripts; warn instead of returning an invented scansion
+        // with a straight face.
+        if crate::normalize::contem_texto_fora_do_dominio(linha) {
+            avisos.push(AvisoAnalise {
+                codigo: "texto_fora_do_dominio".to_string(),
+                mensagem: "Verso contém texto em sistema de escrita não latino, que o motor não sabe escandir; a escansão deste verso é aproximada e pode estar incorreta.".to_string(),
                 verso: Some(i + 1),
             });
         }
@@ -610,7 +677,12 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         selecao: SelecaoAnalise,
     }
     let mut infos_selecao: Vec<InfoSelecao> = Vec::with_capacity(poema.versos.len());
-    for i in 0..poema.versos.len() {
+    // Enumerate the per-verse dominant meter (exactly one entry per
+    // verse) instead of a range loop: clippy 1.99 in the CI image
+    // rejects the range form (`needless_range_loop`), and the
+    // restructure is behavior-identical.
+    for (i, dominante_estrofe) in dominante_do_verso.iter().enumerate() {
+        let dominante_estrofe = *dominante_estrofe;
         let geradas = gerar_candidatas_com_limite(
             &poema.linhas_originais[i],
             cfg.elidir_pontuacao,
@@ -634,7 +706,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                     metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
                     total_alvo: alvo.as_ref().map(|a| a.total),
                     alvo_atingido: None,
-                    metro_dominante_estrofe: dominante_do_verso[i],
+                    metro_dominante_estrofe: dominante_estrofe,
                 },
             });
             continue;
@@ -650,7 +722,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
         // Stanza-dominant suggestion: exposed and flagged, never
         // imposed over the default reading.
         let sugerida = if alvo.is_none() {
-            dominante_do_verso[i].and_then(|dominante| {
+            dominante_estrofe.and_then(|dominante| {
                 if candidatas[0].escansao.total_metricas != dominante {
                     candidatas
                         .iter()
@@ -704,7 +776,7 @@ pub fn analisar_entrada(input: &AnaliseInput) -> Result<Analise, AnaliseError> {
                 metro_alvo: alvo.as_ref().map(|a| a.codigo.clone()),
                 total_alvo: alvo.as_ref().map(|a| a.total),
                 alvo_atingido,
-                metro_dominante_estrofe: dominante_do_verso[i],
+                metro_dominante_estrofe: dominante_estrofe,
             },
         });
     }

@@ -90,6 +90,153 @@ fn typst_config_default_still_renders() {
     assert!(typst.contains("Amor é fogo"));
 }
 
+// ---- Issue #46: CLI and input hardening ----
+
+#[test]
+fn directive_problems_warn_and_clean_blocks_do_not() {
+    let (config, _) = parse_lirica_block(
+        "%% rima=talvez\n%% diretiva_inventada=1\n%% titulo=Um\n%% titulo=Dois\n%% saida=banana\n%% solta\nAmor é fogo que arde sem se ver\n",
+    )
+    .unwrap();
+    // One warning per problem: invalid boolean, unknown key,
+    // duplicate, invalid output mode, malformed line.
+    assert_eq!(config.avisos.len(), 5, "avisos: {:?}", config.avisos);
+    assert!(
+        config.avisos.iter().any(|a| a.contains("rima")),
+        "{:?}",
+        config.avisos
+    );
+    assert!(
+        config.avisos.iter().any(|a| a.contains("desconhecida")),
+        "{:?}",
+        config.avisos
+    );
+    assert!(
+        config.avisos.iter().any(|a| a.contains("repetida")),
+        "{:?}",
+        config.avisos
+    );
+    assert!(
+        config.avisos.iter().any(|a| a.contains("saida")),
+        "{:?}",
+        config.avisos
+    );
+    assert!(
+        config.avisos.iter().any(|a| a.contains("malformada")),
+        "{:?}",
+        config.avisos
+    );
+    // Application semantics preserved: invalid values fall back
+    // exactly as before, the later duplicate wins.
+    assert!(!config.analisar_rima);
+    assert_eq!(config.titulo.as_deref(), Some("Dois"));
+    assert_eq!(config.modo_saida, joaju_lirica::ModoSaida::Painel);
+
+    let (limpo, _) = parse_lirica_block(
+        "%% titulo=Limpo\n%% rima=false\n%% regra_contagem=absoluta\n%% saida=typst\nAmor é fogo\n",
+    )
+    .unwrap();
+    assert!(limpo.avisos.is_empty(), "avisos: {:?}", limpo.avisos);
+    assert!(!limpo.analisar_rima);
+    assert!(!limpo.contagem_castilho);
+    assert_eq!(limpo.modo_saida, joaju_lirica::ModoSaida::Typst);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn override_tonic_values_are_validated() {
+    let base = joaju_lirica::AnaliseInput {
+        texto: "Amor é fogo que arde sem se ver".to_string(),
+        titulo: None,
+        autor: None,
+        config: joaju_lirica::AnaliseConfig::default(),
+        overrides: Vec::new(),
+    };
+    for tonicas in [vec![999], vec![0], vec![], vec![3, 6, 11]] {
+        let mut input = base.clone();
+        input.overrides = vec![joaju_lirica::OverrideVerso {
+            verso: 1,
+            tonicas: tonicas.clone(),
+        }];
+        let erro = joaju_lirica::analisar_entrada(&input).unwrap_err();
+        assert_eq!(
+            erro.codigo(),
+            "override_tonicas_invalidas",
+            "tonicas {tonicas:?}"
+        );
+    }
+    // A fitting override still applies and is flagged.
+    let mut input = base.clone();
+    input.overrides = vec![joaju_lirica::OverrideVerso {
+        verso: 1,
+        tonicas: vec![3, 6, 10],
+    }];
+    let analise = joaju_lirica::analisar_entrada(&input).unwrap();
+    assert!(analise.versos[0].override_aplicado);
+    assert_eq!(analise.versos[0].tonicas, vec![3, 6, 10]);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn signed_metro_alvo_is_unknown_not_a_count() {
+    assert!(joaju_lirica::interpretar_metro_alvo("-5").is_none());
+    assert!(joaju_lirica::interpretar_metro_alvo("+5").is_none());
+    assert_eq!(
+        joaju_lirica::interpretar_metro_alvo("5").map(|a| a.total),
+        Some(5)
+    );
+    let config = joaju_lirica::AnaliseConfig {
+        metro_alvo: Some("-5".to_string()),
+        ..Default::default()
+    };
+    let analise = joaju_lirica::analisar("Amor é fogo que arde sem se ver", &config).unwrap();
+    assert!(analise
+        .avisos
+        .iter()
+        .any(|a| a.codigo == "metro_alvo_desconhecido"));
+    assert_eq!(analise.versos[0].selecao.motivo, "metro_alvo_desconhecido");
+    assert_eq!(analise.versos[0].selecao.metro_alvo, None);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn out_of_domain_text_warns_instead_of_silent_invention() {
+    let analise = joaju_lirica::analisar(
+        "هذا بيت من الشعر العربي الجميل",
+        &joaju_lirica::AnaliseConfig::default(),
+    )
+    .unwrap();
+    assert!(analise
+        .avisos
+        .iter()
+        .any(|a| a.codigo == "texto_fora_do_dominio" && a.verso == Some(1)));
+    let latino = joaju_lirica::analisar(
+        "Amor é fogo que arde sem se ver",
+        &joaju_lirica::AnaliseConfig::default(),
+    )
+    .unwrap();
+    assert!(!latino
+        .avisos
+        .iter()
+        .any(|a| a.codigo == "texto_fora_do_dominio"));
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn invalid_directives_in_contract_text_warn() {
+    let analise = joaju_lirica::analisar(
+        "%% rima=talvez\n%% inventada=1\nAmor é fogo que arde sem se ver",
+        &joaju_lirica::AnaliseConfig::default(),
+    )
+    .unwrap();
+    let diretivas: Vec<_> = analise
+        .avisos
+        .iter()
+        .filter(|a| a.codigo == "diretiva_invalida")
+        .collect();
+    assert_eq!(diretivas.len(), 2, "avisos: {:?}", analise.avisos);
+}
+
 #[cfg(feature = "serde")]
 #[test]
 fn numerals_warn_in_contract_and_never_silently() {

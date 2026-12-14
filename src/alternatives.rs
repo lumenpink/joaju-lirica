@@ -764,6 +764,13 @@ pub fn gerar_candidatas_com_limite(
 /// Returns `None` for values the engine does not know, so callers can
 /// warn instead of silently ignoring the target.
 pub fn interpretar_metro_alvo(valor: &str) -> Option<MetroAlvo> {
+    // Issue #46: a signed value is not a syllable count. Without this
+    // guard the `-` below folds into a separator and "-5" parses as
+    // the bare count 5, silently accepting a target never asked for.
+    let bruto = valor.trim();
+    if bruto.starts_with('-') || bruto.starts_with('+') || bruto.starts_with('\u{2212}') {
+        return None;
+    }
     let mut normalizado = String::new();
     for c in valor.trim().to_lowercase().chars() {
         let c = match c {
