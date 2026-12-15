@@ -63,6 +63,12 @@ pub struct ExpectativaMutacao {
     pub nota_min: Option<u8>,
     pub nota_max: Option<u8>,
     pub observacoes_obrigatorias: Option<Vec<String>>,
+    /// Ticket #47: for `metrica` mutations, the 1-based verse line the
+    /// mutation rewrites and the exact metric count it must scan to.
+    #[serde(default)]
+    pub linha_verso_mutado: Option<usize>,
+    #[serde(default)]
+    pub contagem_verso_mutado: Option<usize>,
 }
 
 /// Aplica as operações de mutação sobre o texto do poema original.
@@ -159,6 +165,36 @@ fn test_execucao_todas_mutacoes_declarativas_corpus() {
             let p = escandir_poema(&texto_mutado, elidir_pont, false, castilho, rima);
             let diag = avaliar_forma_poetica(&p)
                 .unwrap_or_else(|| panic!("Falha ao avaliar forma da mutação '{}'", mutacao.id));
+
+            // Ticket #47: metric mutations must pin the mutated verse's
+            // count, and the pin must actually differ from the original
+            // verse's expected count — otherwise the mutation is not
+            // exercising a count change at all.
+            if mutacao.tipo == "metrica" {
+                let linha = mutacao.expectativa.linha_verso_mutado.unwrap_or_else(|| {
+                    panic!(
+                        "Mutação métrica '{}' não declara linha_verso_mutado na expectativa",
+                        mutacao.id
+                    )
+                });
+                let contagem_esperada = mutacao.expectativa.contagem_verso_mutado.unwrap_or_else(|| {
+                    panic!(
+                        "Mutação métrica '{}' não declara contagem_verso_mutado na expectativa",
+                        mutacao.id
+                    )
+                });
+                let contagem_obtida = p.versos[linha - 1].total_metricas;
+                assert_eq!(
+                    contagem_obtida, contagem_esperada,
+                    "Mutação '{}': verso {} mutado deveria escanear {}, escaneou {}",
+                    mutacao.id, linha, contagem_esperada, contagem_obtida
+                );
+                assert_ne!(
+                    contagem_obtida, poema.versos_esperados[linha - 1],
+                    "Mutação métrica '{}' não mudou a contagem do verso {} (continua {})",
+                    mutacao.id, linha, contagem_obtida
+                );
+            }
 
             if let Some(ref forma_esp) = mutacao.expectativa.forma_esperada {
                 assert!(
