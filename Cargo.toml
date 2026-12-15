@@ -5,7 +5,6 @@ edition = "2021"
 description = "Deterministic poetic scansion and rhythm analysis engine in Rust for Portuguese verse"
 license = "Apache-2.0 AND LGPLLR"
 repository = "https://codeberg.org/lumenpink/joaju-lirica"
-homepage = "https://codeberg.org/lumenpink/joaju-lirica"
 documentation = "https://docs.rs/joaju-lirica"
 readme = "README.md"
 keywords = ["poetry", "scansion", "rhythm", "typst", "linguistics"]

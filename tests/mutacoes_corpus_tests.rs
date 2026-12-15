@@ -177,12 +177,16 @@ fn test_execucao_todas_mutacoes_declarativas_corpus() {
                         mutacao.id
                     )
                 });
-                let contagem_esperada = mutacao.expectativa.contagem_verso_mutado.unwrap_or_else(|| {
-                    panic!(
+                let contagem_esperada =
+                    mutacao
+                        .expectativa
+                        .contagem_verso_mutado
+                        .unwrap_or_else(|| {
+                            panic!(
                         "Mutação métrica '{}' não declara contagem_verso_mutado na expectativa",
                         mutacao.id
                     )
-                });
+                        });
                 let contagem_obtida = p.versos[linha - 1].total_metricas;
                 assert_eq!(
                     contagem_obtida, contagem_esperada,
@@ -190,9 +194,12 @@ fn test_execucao_todas_mutacoes_declarativas_corpus() {
                     mutacao.id, linha, contagem_esperada, contagem_obtida
                 );
                 assert_ne!(
-                    contagem_obtida, poema.versos_esperados[linha - 1],
+                    contagem_obtida,
+                    poema.versos_esperados[linha - 1],
                     "Mutação métrica '{}' não mudou a contagem do verso {} (continua {})",
-                    mutacao.id, linha, contagem_obtida
+                    mutacao.id,
+                    linha,
+                    contagem_obtida
                 );
             }
 

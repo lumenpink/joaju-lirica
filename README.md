@@ -39,8 +39,9 @@ nothing the ratchet does not.
 Corpus licensing (which poems are public domain, which were removed and
 why, and which fixtures still need provenance confirmation) is recorded in
 [docs/corpus-licensing.md](docs/corpus-licensing.md). This corpus is the
-source of truth; the `lirica` site copy (`site/gabarito.json`) must be
-re-synced whenever it changes.
+source of truth; the copy kept in the `lirica` repository at
+`site/gabarito.json` (there is no `site/` directory in this repository)
+must be re-synced whenever it changes.
 
 ## Default configuration
 
