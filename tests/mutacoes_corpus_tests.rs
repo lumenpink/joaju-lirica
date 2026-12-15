@@ -1,5 +1,16 @@
 //! Suíte de testes de estresse por Mutações Declarativas no Gabarito Canônico.
 //! Aplica deltas cirúrgicos aos poemas matrizes e valida os desvios esperados.
+//!
+//! Metric mutation contract (ticket #47): every mutation of type
+//! `metrica` must declare, in its `expectativa`, the verse it rewrites
+//! (`linha_verso_mutado`, 1-based, matching the `substituir` operation)
+//! and the exact metric count that verse must scan to after the
+//! mutation (`contagem_verso_mutado`). The suite asserts both the
+//! pinned count and that it differs from the verse's original expected
+//! count — a metric mutation that silently stops changing the count
+//! (or an engine change that alters the mutated reading) now fails,
+//! instead of passing on form score alone. The `descricao` prose must
+//! agree with the pinned count wherever it states a number.
 
 use joaju_lirica::{avaliar_forma_poetica, escandir_poema};
 use serde::Deserialize;
